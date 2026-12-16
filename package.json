@@ -1,0 +1,18 @@
+{
+  "name": "gully-storm",
+  "version": "1.0.0",
+  "description": "Four-player rooftop arena and offline practice",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test checks.js",
+    "start": "node server.js",
+    "build": "node bundle.js",
+    "share": "node server.js --share"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "ws": "^8.23.2"
+  }
+}
