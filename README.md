@@ -8,9 +8,9 @@ The [mobile layout handoff](docs/Gully-Storm-Mac-Layout.md) is the next design s
 
 Open this repository in local Codex and use this prompt when you're ready to implement the redesign.
 
-> Read the mobile layout handoff in docs/Gully-Storm-Mac-Layout.md and the existing court readability study. Implement the lineup and arena in this project. Preserve local edits and multiplayer, rebuild the offline game, and show me both screens on phone and desktop.
+> Read docs/Gully-Storm-Mac-Layout.md, open all four JPEGs in docs/references/ and review the existing court readability study. Implement the lineup and arena in this project using Gully Storm’s original heroes and artwork. Preserve local edits and multiplayer, run the tests, rebuild the offline game, and show me both screens on phone and desktop.
 
-[Home Ground](https://home-ground-arena.pages.dev/spar) is the visual reference. The [court readability study](studies/court-readability/README.md) shows how targeting, echoes and hits appear in the current game and two alternative court designs.
+The [four mobile screenshots](docs/references/) show the lineup and match layout in [Home Ground](https://home-ground-arena.pages.dev/spar). The [court readability study](studies/court-readability/README.md) shows how targeting, echoes and hits appear in the current game and two alternative court designs.
 
 ![Gully Storm rooftop court with Tide facing Blaze in a timed 2v2 match](docs/Gully-Storm-Court.png)
 

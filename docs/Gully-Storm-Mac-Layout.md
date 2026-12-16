@@ -4,7 +4,14 @@ Implement this redesign in my existing Gully Storm project on this Mac. Work loc
 
 ## Design direction
 
-Use the supplied mobile examples for composition. If they are unavailable, use the screen descriptions below. Keep Gully Storm’s original characters and abilities, plus its name and lightning emblem. Aim for a hand-illustrated mountain sports arena above the monsoon clouds, with warm sandstone, misty blue ridges, bright kites and distant waterfalls. Use a dark charcoal selection screen, ivory condensed headings, warm brass outlines, Tide blue and Blaze coral. Keep all artwork original. Keep religious figures and sacred imagery out of competition.
+Open all four [Home Ground](https://home-ground-arena.pages.dev/spar) screenshots in `docs/references/` before editing. Use them as visual references for composition. Keep Gully Storm’s original characters and abilities, plus its name and lightning emblem. Aim for a hand-illustrated mountain sports arena above the monsoon clouds, with warm sandstone, misty blue ridges, bright kites and distant waterfalls. Use a dark charcoal selection screen, ivory condensed headings, warm brass outlines, Tide blue and Blaze coral. Keep all artwork original. Keep religious figures and sacred imagery out of competition.
+
+| Reference | What to study |
+| --- | --- |
+| [Lineup](references/home-ground-lineup.jpg) | The two rows of portrait cards, team headings and bottom actions. |
+| [Round start](references/home-ground-round-start.jpg) | The projected stone circle, diagonal divider, corner portraits and centered clock. |
+| [Mid-match](references/home-ground-mid-match.jpg) | The spacing between fighters, effects, movement cues and thumb controls. |
+| [Ring-out](references/home-ground-ring-out.jpg) | The dimmed player panel and the announcement above the court. |
 
 ## 1. Lineup screen
 
