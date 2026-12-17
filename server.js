@@ -12,9 +12,12 @@ const token=()=>randomBytes(18).toString('hex')
 const host=token(),invite=token()
 let url=sharing?'':base
 const types={html:'text/html',css:'text/css',js:'text/javascript',ttf:'font/ttf',webp:'image/webp'}
-const assets=new Map(['index.html','arena.js','valley.webp','clouds.webp','lineup.webp','game.js','art.js','client.js','style.css',
+const assets=new Map(['index.html','arena.js','valley.webp','clouds.webp','lineup.webp','game.js','art.js','audio.js','client.js','style.css',
  'Barlow-Bold.ttf','Barlow-Medium.ttf','BarlowCondensed-ExtraBoldItalic.ttf'].map(name=>[
  '/'+name,[types[name.split('.').pop()],readFileSync(new URL('./public/'+name,import.meta.url))]]))
+const version=JSON.parse(readFileSync(new URL('./package.json',import.meta.url))).version
+assets.set('/sfx/synth.js',[types.js,readFileSync(new URL('./sfx/synth.js',import.meta.url))])
+assets.get('/index.html')[1]=Buffer.from(assets.get('/index.html')[1].toString().replaceAll('{{version}}',version))
 const server=createServer((req,res)=>{
  const path=req.url.split('?')[0]
  const file=assets.get(path==='/'?'/index.html':path)

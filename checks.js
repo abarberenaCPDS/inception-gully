@@ -1,9 +1,18 @@
 import {limit,radius,lanes,world,margin,project,unproject,groundStep,maxGround,half,row,shiftCourt,posts,spawn} from './public/arena.js'
 import test from 'node:test'
+import {soundEvents} from './public/audio.js'
 import assert from 'node:assert/strict'
 import {tick,make,heroes,rules,points,cycleTarget,lock,move,attacks,braceThreat} from './public/game.js'
 
 const idle=()=>[{},{},{},{}]
+test('confirmed sound events distinguish local Brace, distant dash and the final seconds',()=>{
+  const g=make(),before=structuredClone(g)
+  before.time=84.9;g.time=85
+  Object.assign(g.p[0],{hits:1,push:{blocked:true,o:2}})
+  g.p[3].dash=2
+  assert.deepEqual(soundEvents(before,g,0),[['last'],['brace',false],['dash',true]])
+  assert.deepEqual(soundEvents(g,g,0),[])
+})
 function steps(g,n,u=idle()){for(let i=0;i<n;i++)tick(g,u)}
 function incoming(g,attacker=2,victim=0,id=0){
  const p=g.p[victim],dir=world(half(victim),0)

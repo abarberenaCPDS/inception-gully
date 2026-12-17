@@ -2,6 +2,7 @@ FROM node:24-alpine AS build
 WORKDIR /build
 COPY public/ public/
 COPY assets/ assets/
+COPY sfx/synth.js sfx/
 COPY bundle.js package.json ./
 RUN node bundle.js
 

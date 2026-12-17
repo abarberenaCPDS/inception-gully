@@ -1,6 +1,6 @@
 {
   "name": "gully-storm",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Four-player monsoon arena and offline practice",
   "main": "server.js",
   "scripts": {
@@ -9,12 +9,16 @@
     "build": "node bundle.js",
     "share": "node server.js --share",
     "arcade": "node arcade.js",
-    "doctor": "node scripts/doctor.js"
+    "doctor": "node scripts/doctor.js",
+    "test:practice": "node scripts/check-practice.js"
   },
   "keywords": [],
   "author": "",
   "type": "module",
   "dependencies": {
     "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
   }
 }

@@ -6,10 +6,11 @@
 <link rel="stylesheet" href="style.css"></head>
 <body>
 <main id="setup">
-<header><div class="wrap"><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#e9bd70"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#fff5d7" stroke="#18151a" stroke-width="3"/></svg>GULLY <span>STORM</span></div><div id="badge">Practice · 3 bots</div></div></header>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#e9bd70"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#fff5d7" stroke="#18151a" stroke-width="3"/></svg>GULLY <span>STORM</span></div><div class="status"><div id="badge">Practice · 3 bots</div><small class="semver">v{{version}}</small></div></div></header>
 <section class="banner"><div class="wrap"><div class="eyebrow">Monsoon Heights</div><h1>Choose your lineup</h1><p id="objective"></p></div></section>
 <div class="wrap deck">
  <section class="options" aria-label="Match settings">
+  <label id="tag" hidden>Nametag <input id="nickname" placeholder="Your name" maxlength="16" autocomplete="nickname"></label>
   <div class="seg" role="group" aria-label="Formation"><button data-mode="duo">2v2</button><button data-mode="solo">Individual</button></div>
   <div class="seg" role="group" aria-label="Win condition"><button data-rule="time">90 seconds</button><button data-rule="last">Last standing</button></div>
   <div id="lobby" hidden><button id="rotate">Rotate partners</button><button id="copy">Copy invite</button></div>
@@ -18,6 +19,7 @@
  <section id="cards" aria-label="Lineup"></section>
 </div>
 <footer><div class="wrap">
+ <button id="audioSettings" aria-label="Sound settings">Sound</button>
  <button id="help"><svg viewBox="0 0 32 26" aria-hidden="true"><path d="M16 5Q9 1 2 3V22Q9 20 16 24Q23 20 30 22V3Q23 1 16 5V24"/></svg>How to play</button>
  <button class="action" id="go"><span id="goLabel">Start practice</span><svg viewBox="0 0 38 26" aria-hidden="true"><path d="M0 13H36M25 2L36 13L25 24"/></svg></button>
 </div></footer>
@@ -36,9 +38,17 @@
    <button class="key" id="fire" aria-label="Attack" aria-keyshortcuts="X"><svg viewBox="0 0 40 40"><path d="M19 1H35L23 16H33L6 39 16 23H6Z"/></svg>Attack<small>X</small></button>
   </div>
  </div>
- <div class="bottom"><button id="leave">Exit</button><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
+ <div class="bottom"><button id="leave">Exit</button><small class="semver">v{{version}}</small><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
  <div class="message" hidden><section><h2 id="headline"></h2><p id="summary"></p><button id="replay" class="action">Rematch</button><button id="reset">Change lineup</button></section></div>
 </section>
+<dialog id="audioDialog" aria-labelledby="audioTitle">
+ <div class="row"><h2 id="audioTitle">Sound effects</h2><button data-close aria-label="Close sound settings">×</button></div>
+ <label>Volume <input id="volume" type="range" min="0" max="100" value="45"><output id="level" for="volume"></output></label>
+ <label><input type="checkbox" id="meeting"> Meeting Mode</label>
+ <p>Lower the volume and silence distant attacks during calls.</p>
+ <label><input type="checkbox" id="mute"> Mute all effects</label>
+ <button id="sample" class="action">Test Brace</button>
+</dialog>
 <dialog id="picker" aria-labelledby="pickTitle">
  <div class="row"><h2 id="pickTitle">Choose hero</h2><button data-close aria-label="Close picker">×</button></div>
  <div id="roster"></div>

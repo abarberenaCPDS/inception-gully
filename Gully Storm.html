@@ -240,13 +240,91 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
 @media(pointer:fine) and (min-height:541px){
  #actions small{display:block;line-height:1.15;padding:1px 5px;border-radius:3px;background:#ffe1a7;color:#191722}
 }
+
+/* Keep build information in the existing status and exit strips. */
+.status,.slot,.detail,#tag{display:flex;align-items:center;gap:12px}
+.semver{font:700 12px/1.2 Barlow;letter-spacing:.45px;color:#eee1c7;background:#17161ce8;border:1px solid #ffe1ad40;padding:4px 7px;border-radius:4px;white-space:nowrap;pointer-events:none}
+.player,.slotText strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#audioSettings{margin-right:auto;font-weight:700}
+#audioDialog label{display:flex;align-items:center;gap:9px;margin:18px 0;font-weight:700}
+#audioDialog input{accent-color:var(--gold)}
+#audioDialog input[type=checkbox]{width:20px;height:20px}
+#volume{flex:1;min-width:50px}
+#sample{font-size:22px;padding:9px 15px}
+@media(max-width:600px){
+ #audioSettings{flex:none;font-size:13px;padding-inline:7px}
+ footer .wrap{gap:6px}
+ #help svg,footer #go svg{display:none}
+}
+.practice .banner .wrap{padding-block:clamp(8px,1.7vh,21px)}
+.practice h1{font-size:clamp(34px,6vh,70px);margin:2px 0}
+.practice .deck{gap:clamp(10px,1.8vh,20px)}
+#tag{font-size:13px;text-transform:uppercase;letter-spacing:1.3px;font-weight:700;color:var(--gold);margin-right:auto}
+#nickname{background:#131217;border:1px solid #957849;color:var(--cream);font:700 16px Barlow;padding:10px;width:clamp(156px,16vw,240px);outline-color:var(--gold)}
+.practice #cards{grid-template-columns:minmax(0,2.4fr) minmax(260px,1fr);gap:clamp(14px,2vw,30px)}
+.pool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.portrait{position:relative;padding:0;overflow:hidden;height:clamp(134px,min(18vw,24vh),262px);isolation:isolate;border-color:#82725f}
+.portrait .face,.portrait:after{position:absolute;inset:0;z-index:-2}
+.portrait:after{content:'';z-index:-1;background:linear-gradient(transparent 53%,#0d0d1599 76%,#0d0d15)}
+.portrait .face:before{transform:translate(-50%,-37%)}
+.portrait[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.caption{position:absolute;bottom:6px;left:10px;font:clamp(22px,2.25vw,36px)/1 Display;text-transform:uppercase}
+.flag,.kind{font:bold 11px Barlow;letter-spacing:.8px;text-transform:uppercase}
+.flag{position:absolute;top:7px;left:7px;color:var(--side);background:#10131ae8;border-left:3px solid var(--side);padding:4px 7px}
+[aria-pressed=true] .flag{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.detail{margin-top:12px;font-size:15px}
+.detail strong,.detail button{color:var(--gold);white-space:nowrap}
+.detail button{margin-left:auto;padding:6px 10px}
+.teams{display:flex;flex-direction:column;gap:8px}
+.groupName{font:700 13px/1.5 Barlow;letter-spacing:2px}
+.slot+.groupName{margin-top:9px}
+.slot{flex:1;text-align:left;padding:0 14px 0 0;min-height:58px;background:linear-gradient(95deg,color-mix(in srgb,var(--side) 16%,#19191e),#171619);border:1px solid color-mix(in srgb,var(--side) 40%,#171619);border-left:3px solid var(--side)}
+.slot .face{width:27%;align-self:stretch}
+.slotText{display:grid;min-width:0;line-height:1.25}
+.slotText strong{font-size:clamp(15px,1.4vw,22px)}
+.slotText span{font-size:14px;color:var(--side)}
+.kind{margin-left:auto;color:var(--side)}
+.edit{font-size:24px}
+@media(max-width:960px){
+ .practice .seg button{padding-inline:9px}
+ .slot{gap:7px;padding-right:7px}
+ .detail{font-size:13px}
+}
+@media(max-width:760px),(orientation:portrait){
+ .practice #cards{grid-template-columns:1fr;gap:12px}
+ .practice .options{gap:6px}
+ .practice .seg{flex:auto}
+ .practice .seg button{padding-inline:3px;flex:auto}
+ #tag{width:100%}#nickname{flex:1;padding:7px}
+ .pool{gap:6px}
+ .portrait{height:clamp(91px,28vw,190px)}
+ .portrait .face:before{transform:translate(-50%,-45%);width:110%}
+ .caption{font-size:clamp(16px,4.6vw,25px);left:5px;bottom:4px}
+ .flag{font-size:9px;left:0;top:0;padding:2px 3px;letter-spacing:.1px}
+ .teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .groupName{grid-column:1/-1;font-size:11px}
+ .slot+.groupName{margin-top:3px}
+ .slot{min-height:49px;gap:5px}
+ .slotText strong,.slotText span{font-size:13px}
+ .kind{font-size:9px}
+ .detail{gap:6px;font-size:12px;margin-top:7px}
+ .detail button{padding:6px}
+}
+@media(max-width:600px){
+ .status{flex-direction:column;gap:3px;align-items:end}
+ .semver{font-size:11px;padding:2px 5px}
+ .bottom{gap:6px}
+ .practice h1{font-size:32px}
+}
+@media(max-width:370px){.edit{display:none}.practice .seg button{font-size:11px}.practice .wrap{width:94%}}
 </style></head>
 <body>
 <main id="setup">
-<header><div class="wrap"><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#e9bd70"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#fff5d7" stroke="#18151a" stroke-width="3"/></svg>GULLY <span>STORM</span></div><div id="badge">Practice · 3 bots</div></div></header>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#e9bd70"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#fff5d7" stroke="#18151a" stroke-width="3"/></svg>GULLY <span>STORM</span></div><div class="status"><div id="badge">Practice · 3 bots</div><small class="semver">v1.4.2</small></div></div></header>
 <section class="banner"><div class="wrap"><div class="eyebrow">Monsoon Heights</div><h1>Choose your lineup</h1><p id="objective"></p></div></section>
 <div class="wrap deck">
  <section class="options" aria-label="Match settings">
+  <label id="tag" hidden>Nametag <input id="nickname" placeholder="Your name" maxlength="16" autocomplete="nickname"></label>
   <div class="seg" role="group" aria-label="Formation"><button data-mode="duo">2v2</button><button data-mode="solo">Individual</button></div>
   <div class="seg" role="group" aria-label="Win condition"><button data-rule="time">90 seconds</button><button data-rule="last">Last standing</button></div>
   <div id="lobby" hidden><button id="rotate">Rotate partners</button><button id="copy">Copy invite</button></div>
@@ -255,6 +333,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
  <section id="cards" aria-label="Lineup"></section>
 </div>
 <footer><div class="wrap">
+ <button id="audioSettings" aria-label="Sound settings">Sound</button>
  <button id="help"><svg viewBox="0 0 32 26" aria-hidden="true"><path d="M16 5Q9 1 2 3V22Q9 20 16 24Q23 20 30 22V3Q23 1 16 5V24"/></svg>How to play</button>
  <button class="action" id="go"><span id="goLabel">Start practice</span><svg viewBox="0 0 38 26" aria-hidden="true"><path d="M0 13H36M25 2L36 13L25 24"/></svg></button>
 </div></footer>
@@ -273,9 +352,17 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
    <button class="key" id="fire" aria-label="Attack" aria-keyshortcuts="X"><svg viewBox="0 0 40 40"><path d="M19 1H35L23 16H33L6 39 16 23H6Z"/></svg>Attack<small>X</small></button>
   </div>
  </div>
- <div class="bottom"><button id="leave">Exit</button><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
+ <div class="bottom"><button id="leave">Exit</button><small class="semver">v1.4.2</small><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
  <div class="message" hidden><section><h2 id="headline"></h2><p id="summary"></p><button id="replay" class="action">Rematch</button><button id="reset">Change lineup</button></section></div>
 </section>
+<dialog id="audioDialog" aria-labelledby="audioTitle">
+ <div class="row"><h2 id="audioTitle">Sound effects</h2><button data-close aria-label="Close sound settings">×</button></div>
+ <label>Volume <input id="volume" type="range" min="0" max="100" value="45"><output id="level" for="volume"></output></label>
+ <label><input type="checkbox" id="meeting"> Meeting Mode</label>
+ <p>Lower the volume and silence distant attacks during calls.</p>
+ <label><input type="checkbox" id="mute"> Mute all effects</label>
+ <button id="sample" class="action">Test Brace</button>
+</dialog>
 <dialog id="picker" aria-labelledby="pickTitle">
  <div class="row"><h2 id="pickTitle">Choose hero</h2><button data-close aria-label="Close picker">×</button></div>
  <div id="roster"></div>
@@ -292,7 +379,207 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
  <p><b>Echo Dash.</b> Use Shift or Dash to burst away. Your echo stops one shot for 0.8 seconds, even one aimed at a teammate. Metro goes through it. Watch the button edges for cooldowns.</p>
  <p><b>Win.</b> In a timed match each ring-out earns one point and players return after two seconds. Last standing has no returns. Ties are draws. Escape pauses practice.</p>
 </dialog>
-<script type="module">// Circular world in ground units. u crosses the team line, v runs along it.
+<script type="module">// Deterministic mono synthesis. Times are in seconds, frequencies in Hz.
+// Classic script so the audition also works from a local file without a server.
+globalThis.stormAudio = (()=>{
+  const rate=44100
+  const families=['Courtyard','Arcade','Neon']
+  const groups={
+    Combat:[
+      ['hit','Damage','A clean hit lands'],
+      ['heavy','Heavy hit','High strain knockback'],
+      ['brace','Brace','A successful block'],
+      ['dash','Echo Dash','Leave a decoy behind'],
+      ['out','Ring-out','Over the edge'],
+      ['ground','Territory','The divider shifts'],
+      ['spawn','Respawn','Back on the court']
+    ],
+    Heroes:[
+      ['yorker','Yorker','Fast seam'],['patang','Patang','Kite arc'],
+      ['baarish','Baarish','Cloudburst'],['flick','Flick','Carrom bank'],
+      ['dhol','Dhol','Bass drop'],['chamak','Chamak','Double flash'],
+      ['mirchi','Mirchi','Slow burn'],['metro','Metro','Express']
+    ],
+    Match:[
+      ['count','Countdown','Three, two, one, go'],['last','Final seconds','Time running out'],
+      ['win','Victory','Your side wins'],['loss','Defeat','Your side loses'],['draw','Draw','Even score']
+    ],
+    Lobby:[
+      ['join','Player joined','A seat fills'],['ready','Ready','Hero confirmed'],['leave','Disconnected','A seat opens']
+    ]
+  }
+  const cues=Object.values(groups).flat()
+  function render(id,style){
+    const index=cues.findIndex(c=>c[0]===id)
+    if(index<0||!families[style])throw Error('Unknown sound')
+    const samples=new Float32Array(rate*4)
+    let end=0,seed=197+index*37+style
+    const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/2147483648)-1
+    const retro=style===1,neon=style===2
+    // A swept voice with an exponential decay, short attack and click-free tail.
+    function voice(t,d,f,to,g,kind='sine',decay=4,attack=.002){
+      const start=Math.round(t*rate),size=Math.round(d*rate)
+      end=Math.max(end,start+size)
+      let p=0,low=0,high=0
+      for(let i=0;i<size;i++){
+        const u=i/size
+        const hz=f*Math.pow(to/f,retro?Math.floor(u*10)/10:u)
+        p+=hz/rate
+        const a=2*Math.PI*p
+        let x
+        if(kind==='air'){
+          const n=random()
+          low+=Math.min(.98,hz*5/rate)*(n-low)
+          high+=Math.min(.9,hz/rate)*(low-high)
+          x=(low-high)*2.3
+        }else if(kind==='pulse'){
+          x=.69*Math.sin(a)+.31*Math.sin(3*a)+.16*Math.sin(5*a)+.09*Math.sin(7*a)
+        }else if(kind==='fm')x=Math.sin(a+3.1*Math.exp(-5*u)*Math.sin(a*2.01))
+        else if(kind==='wood')x=Math.sin(a)+.38*Math.sin(2.72*a)*Math.exp(-6*u)+.15*Math.sin(4.1*a)
+        else x=Math.sin(a)
+        const env=Math.min(1,i/(rate*attack),(size-i)/(rate*.012))*Math.exp(-u*decay)
+        samples[start+i]+=g*x*env
+      }
+    }
+    const note=(t,f,d=.25,g=.45,to=f)=>voice(t,d,f,to,g,retro?'pulse':neon?'fm':'wood',3.8)
+    const air=(t,d,f,to,g=.24)=>voice(t,d,f,to,g,'air',1.7,.008)
+    function drum(t,f,g=1){
+      voice(t,.075,f*2.6,f,g*.48,neon?'fm':'sine',3)
+      voice(t,retro?.12:.31,f,f*.74,g*.65,retro?'pulse':'wood',5)
+      air(t,.07,4600,850,g*(retro?.08:.35))
+    }
+    function bell(t,f,d=.46,g=.38){
+      note(t,f,d,g)
+      if(!retro)voice(t,d*.63,f*2.68,f*2.68,.24*g,'sine',5)
+      if(neon)note(t+.045,f*1.5,d,.34*g)
+    }
+    function phrase(notes,step,base=392){
+      notes.forEach((n,i)=>{
+        if(n===null)return
+        const t=i*step,f=base*2**(n/12),last=i===notes.length-1
+        bell(t,f,last?.69:step*1.85,.4)
+        if(style===0&&i%2===0)drum(t,132,.36)
+        if(retro)note(t+step*.48,f/2,step*.46,.17)
+        if(neon)voice(t,.52,f/2,f/2,.18,'sine',3,.025)
+      })
+    }
+    switch(id){
+      case 'hit':
+        drum(0,[185,290,135][style])
+        if(retro)note(.039,590,.11,.33,166)
+        else if(neon)note(.015,760,.19,.34,80)
+        else note(.008,610,.068,.29,450)
+        break
+      case 'heavy':
+        drum(0,98);drum([.046,.094,.12][style],143,.69)
+        if(retro)note(0,520,.23,.49,65)
+        else if(neon)voice(0,.52,240,39,.55,'fm',3)
+        else air(.03,.34,2200,180,.5)
+        break
+      case 'brace':
+        drum(0,235,.48)
+        if(retro)phrase([0,7,12],.048,640)
+        else if(neon){note(0,230,.19,.39,1350);bell(.065,880)}
+        else{bell(0,1040,.38);bell(.016,1550,.31,.24)}
+        break
+      case 'dash':
+        air(0,.24,450,5400,.36);air(.106,.3,4600,2700,.12)
+        if(retro)phrase([0,5,9,12],.033,285)
+        else if(neon){note(0,155,.31,.46,1320);note(.09,290,.26,.18,2100)}
+        else voice(.025,.23,320,105,.21,'sine',2,.025)
+        break
+      case 'out':
+        if(retro)phrase([12,9,5,0,-5,-12],.09)
+        else{voice(0,.69,neon?1190:890,95,.35,neon?'fm':'sine',1.8,.02);air(.08,.54,3800,600)}
+        drum(.59,105,.61)
+        break
+      case 'ground':
+        if(retro)phrase([-12,-8,-5,0],.102,300)
+        else if(neon){note(0,82,.54,.46,295);bell(.37,554)}
+        else{air(0,.51,630,2200,.4);for(let i=0;i<8;i++)drum(i*.049,90+random()*24,.24)}
+        drum(.42,141,.72)
+        break
+      case 'spawn':phrase([[0,7,12],[0,4,7,12,16],[0,12,7,19]][style],.085,370);break
+      case 'yorker':
+        air(0,.134,730,4200,.35);drum(.08,260)
+        if(retro)note(0,1280,.14,.58,240)
+        else if(neon)note(0,2330,.24,.45,128)
+        else note(.081,980,.088,.55,720)
+        break
+      case 'patang':
+        air(0,.46,560,4700)
+        if(retro)phrase([0,4,9,14,9],.065,465)
+        else{note(0,neon?218:477,.34,.34,1240);note(.215,1220,.25,.22,590)}
+        break
+      case 'baarish':
+        for(let i=0;i<3;i++){
+          const t=i*[.074,.051,.098][style]
+          note(t,[820,1090,650][i],.125,.38,retro?280:1680)
+          air(t,.16,3400,880,retro?.09:.29)
+        }
+        break
+      case 'flick':
+        for(const [i,t] of [0,.16,.255].entries()){
+          note(t,[750,1080,610][i]*(neon?.64:1),retro?.1:.067,.55)
+          if(!retro)drum(t,330,.36)
+          if(neon)bell(t,1340,.25,.17)
+        }
+        break
+      case 'dhol':
+        drum(0,122);drum(.145,215,.65);drum(.23,88)
+        if(retro)note(.23,350,.25,.35,65)
+        if(neon)voice(.23,.63,153,51,.58,'fm',3)
+        if(!style)note(.24,175,.38,.24,147)
+        break
+      case 'chamak':
+        for(const t of [0,.155]){
+          air(t,.108,6200,780,retro?.1:.42)
+          note(t,neon?2180:1250,.121,.37,retro?265:115)
+          if(!style)drum(t+.028,160,.52)
+        }
+        break
+      case 'mirchi':
+        for(const [i,t] of [0,.1,.17,.216,.246].entries()){
+          if(!style)air(t,.062,5700,1600,.4)
+          else note(t,250+i*155,.085,.32,1000+i*120)
+        }
+        drum(.29,159);air(.29,.18,4600,860,.32)
+        break
+      case 'metro':
+        air(0,.38,390,5100,.29)
+        if(retro)phrase([-12,0,7,12],.057,315)
+        else if(neon)note(0,130,.44,.5,2250)
+        else{bell(0,680,.35);bell(.05,885,.28,.23);drum(.21,210,.48)}
+        break
+      case 'count':
+        for(const t of [0,.65,1.3]){if(style)note(t,490,.19);else drum(t,196)}
+        bell(1.95,980,.48);drum(1.95,152,.6)
+        break
+      case 'last':phrase([[0,0,null,0,0],[7,0,7,0],[0,1,0,1,7]][style],.125,520);break
+      case 'win':phrase([[0,4,7,null,9,7,12],[0,4,7,12,16,19,24],[0,7,14,16,12]][style],.139,294);break
+      case 'loss':phrase([[7,3,2,-5],[12,11,7,3,0,-12],[3,2,-5,-12]][style],.195,330);break
+      case 'draw':phrase([[0,7,0],[0,5,7,5],[7,2,7]][style],.18,349);break
+      case 'join':phrase([[0,7],[0,4,12],[0,14]][style],.103,495);break
+      case 'ready':phrase([[0,12],[7,12],[4,11,16]][style],.064,554);break
+      case 'leave':phrase([[7,0],[12,7,0],[14,0]][style],.115,395);break
+    }
+    // A short room reflection for percussion and a longer delay for Neon.
+    const lag=Math.floor(rate*(neon?.127:.039))
+    if(!retro){
+      for(let i=end-1;i>=0;i--)samples[i+lag]+=samples[i]*(neon?.26:.12)
+      end+=lag
+    }
+    const pcm=samples.slice(0,end)
+    let peak=0,power=0
+    for(const v of pcm){peak=Math.max(peak,Math.abs(v));power+=v*v}
+    const gain=Math.min(.74/peak,.115/Math.sqrt(power/end))
+    for(let i=0;i<end;i++)pcm[i]*=gain
+    return pcm
+  }
+  return {rate,families,groups,cues,render}
+})()
+
+// Circular world in ground units. u crosses the team line, v runs along it.
 const radius=500, limit=450, margin=40, depth=.68
 const angle=.58, nx=Math.cos(angle), ny=-Math.sin(angle)
 function world(u,v){return {x:nx*u-ny*v,y:ny*u+nx*v}}
@@ -1191,6 +1478,106 @@ function battle(view,g,me,pin){
 
 
 
+// Compare authoritative states only. Replaying predicted movement never plays a cue.
+function soundEvents(before,g,me){
+  const events=[]
+  if(before.time<85&&g.time>=85&&g.rule==='time')events.push(['last'])
+  for(const p of g.p){
+    const old=before.p[p.i],remote=p.i!==me
+    if(p.cd>old.cd)events.push([stormAudio.groups.Heroes[p.id][0],remote])
+    if(p.dash>old.dash)events.push(['dash',remote])
+    if(p.hits>old.hits)events.push([p.push?.blocked?'brace':p.strain>=65?'heavy':'hit',remote&&p.push?.o!==me])
+    if(!old.out&&p.out)events.push(['out'])
+    if(old.out&&!p.out)events.push(['spawn',remote])
+  }
+  if(g.court.goalU!==before.court.goalU||g.court.goalV!==before.court.goalV)events.push(['ground'])
+  return events
+}
+
+function gameAudio(){
+  const byId=id=>document.getElementById(id)
+  const volume=byId('volume'),meeting=byId('meeting'),mute=byId('mute')
+  const mix={hit:0,heavy:0,brace:1,dash:2,out:1,ground:0,spawn:2,
+    yorker:0,patang:2,baarish:0,flick:0,dhol:0,chamak:2,mirchi:1,metro:2,
+    count:0,last:1,win:0,loss:2,draw:0,join:2,ready:1,leave:0}
+  let ctx,master,previous
+  const cache=new Map(),voices=new Set(),last=new Map()
+  try{
+    const prefs=JSON.parse(localStorage.getItem('gully.audio'))
+    if(prefs){volume.value=prefs.volume;meeting.checked=prefs.meeting;mute.checked=prefs.mute}
+  }catch{}
+  function settings(){
+    const level=mute.checked?0:Number(volume.value)
+    byId('level').value=level+'%'
+    byId('audioSettings').textContent=level?(meeting.checked?'Quiet':'Sound'):'Muted'
+    if(master)master.gain.setTargetAtTime(level*(meeting.checked?.003:.01),ctx.currentTime,.01)
+    try{localStorage.setItem('gully.audio',JSON.stringify({volume:volume.value,meeting:meeting.checked,mute:mute.checked}))}catch{}
+  }
+  function unlock(){
+    try{
+      if(!ctx){
+        ctx=new (window.AudioContext||window.webkitAudioContext)()
+        master=ctx.createGain()
+        master.connect(ctx.destination)
+        settings()
+      }
+      if(ctx.state!=='running')ctx.resume().catch(()=>{})
+    }catch{byId('audioSettings').textContent='No audio'}
+  }
+  function stop(){
+    for(const source of voices)source.stop()
+    voices.clear()
+    last.clear()
+  }
+  function play(id,remote=false,speed=1){
+    if(!ctx||document.hidden||mute.checked||!Number(volume.value)||remote&&meeting.checked)return
+    if(remote&&voices.size>=3||ctx.currentTime-(last.get(id)??-1)<.08)return
+    if(!cache.has(id)){
+      const pcm=stormAudio.render(id,mix[id]),buffer=ctx.createBuffer(1,pcm.length,stormAudio.rate)
+      buffer.copyToChannel(pcm,0)
+      cache.set(id,buffer)
+    }
+    const source=ctx.createBufferSource(),gain=ctx.createGain()
+    source.buffer=cache.get(id)
+    source.playbackRate.value=speed
+    gain.gain.value=remote?.22:id==='ground'?.35:.72
+    source.connect(gain).connect(master)
+    source.onended=()=>voices.delete(source)
+    voices.add(source)
+    last.set(id,ctx.currentTime)
+    source.start()
+  }
+  for(const event of ['pointerdown','keydown','click'])document.addEventListener(event,unlock,true)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+  byId('audioSettings').onclick=()=>byId('audioDialog').showModal()
+  byId('sample').onclick=()=>play('brace')
+  for(const input of [volume,mute,meeting])input.oninput=settings
+  settings()
+  function snapshot(g){
+    return {time:g.time,court:{goalU:g.court.goalU,goalV:g.court.goalV},
+      p:g.p.map(({cd,dash,hits,out})=>({cd,dash,hits,out}))}
+  }
+  return {
+    play,stop,
+    start(g,me,wait){
+      previous=snapshot(g)
+      if(wait>0)play('count',false,1950/wait)
+    },
+    sync(g,me){
+      if(previous)for(const event of soundEvents(previous,g,me))play(...event)
+      previous=snapshot(g)
+    },
+    lobby(a,b){
+      const change=b.members.filter(Boolean).length-a.members.filter(Boolean).length
+      if(change)play(change>0?'join':'leave')
+      else if(b.members.some((p,i)=>p?.ready&&!a.members[i]?.ready))play('ready')
+    }
+  }
+}
+
+
+
+
 
 const $=s=>document.querySelector(s)
 const court=$('#court'),picker=$('#picker'),guide=$('#guide')
@@ -1200,6 +1587,7 @@ let keys=new Set(),touch={x:0,y:0},pin=-1,brace=false,jump=false,tap=false,tapPi
 const tell=msg=>{$('#note').textContent=msg;$('#note').hidden=!msg}
 function send(m){if(socket?.readyState===1)socket.send(JSON.stringify(m))}
 const practice=[0,2,4,1]
+const audio=gameAudio()
 const lineup=()=>online?(room?.members.map(m=>m?.id)??[null,null,null,null]):practice
 let seat=0,choice=0
 const weaknesses=['Long recovery after a throw.','Predictable curve near its target.','Slowest reload in the lineup.','The bank gives opponents time to dash.','Travels slowly at first.','Both sparks follow one path.','Initially slow and narrow.','Cannot pierce a temporary shield.']
@@ -1242,8 +1630,64 @@ $('#confirm').onclick=()=>{
  else practice[seat]=choice
  picker.close();setup()
 }
+const nickname=$('#nickname')
+const myName=()=>nickname.value.trim()||'You'
+if(!online){
+ $('#setup').classList.add('practice')
+ $('#tag').hidden=false
+ $('h1').textContent='Choose your hero'
+ try{nickname.value=localStorage.getItem('gully.nickname')||''}catch{}
+ nickname.oninput=()=>{
+  $('#myName').textContent=myName()
+  try{localStorage.setItem('gully.nickname',nickname.value)}catch{}
+ }
+}
+function practiceCards(deck){
+ const duo=mode==='duo',grid=el('div','pool'),teams=el('div','teams')
+ const roles=duo?['You','Partner','Rival 1','Rival 2']:['You','Rival 1','Rival 2','Rival 3']
+ const color=i=>duo?(i<2?'var(--blue)':'var(--red)'):paint(mode,i)
+ for(const h of heroes){
+  const owner=practice.indexOf(h.id),b=el('button','portrait')
+  b.setAttribute('aria-pressed',owner===0)
+  b.append(face(h.id),el('span','caption',h.name))
+  if(owner>=0){
+   b.style.setProperty('--side',color(owner))
+   b.append(el('span','flag',owner===0?'✓ You':roles[owner]))
+  }
+  b.title=owner>0?'Swap with '+roles[owner]:h.move+' · '+h.power
+  b.onclick=()=>{
+   if(owner>0)practice[owner]=practice[0]
+   practice[0]=h.id
+   practiceCards(deck)
+   deck.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+  }
+  grid.append(b)
+ }
+ for(const [i,id] of practice.entries()){
+  if(i===0||i===(duo?2:1)){
+   const label=el('h2','groupName',duo?(i?'Opponents · Blaze':'Your team · Tide'):(i?'Opponents':'Your player'))
+   label.style.color=i?'var(--red)':'var(--blue)'
+   teams.append(label)
+  }
+  const b=el('button','slot'),text=el('span','slotText'),who=el('strong','',i?roles[i]:myName())
+  if(i===0)who.id='myName'
+  b.style.setProperty('--side',color(i))
+  text.append(who,el('span','',heroes[id].name))
+  b.append(face(id),text,el('span','kind',i?'Bot':'You'),el('span','edit','›'))
+  b.onclick=()=>selectHero(i,roles[i])
+  teams.append(b)
+ }
+ const left=el('div','selection'),detail=el('div','detail'),h=heroes[practice[0]]
+ detail.setAttribute('aria-live','polite')
+ const info=el('button','','Hero info')
+ info.onclick=()=>selectHero(0,'You')
+ detail.append(el('strong','',h.move),el('span','',h.power),info)
+ left.append(grid,detail)
+ deck.replaceChildren(left,teams)
+}
 function cards(){
  const ids=lineup(),deck=$('#cards'),duo=mode==='duo'
+ if(!online)return practiceCards(deck)
  deck.replaceChildren()
  const order=duo?[me,me^1,me^2,me^3]:[me,...ids.map((_,i)=>i).filter(i=>i!==me)]
  for(const [n,i] of order.entries()){
@@ -1307,6 +1751,7 @@ function wipe(){
  keys.clear();fire=tap=jump=brace=false;touch={x:0,y:0};$('#thumb').style.transform=''
 }
 function view(on){
+ audio.stop()
  wipe();playing=on;ended=paused=false;pin=-1;balance=0
  if(picker.open)picker.close()
  if(guide.open)guide.close()
@@ -1315,7 +1760,7 @@ function view(on){
  $('.message').hidden=$('#out').hidden=true
  $('#leave').textContent=online?(me===0?'End match':'Leave room'):'‹ Lineup'
  tell('');window.scrollTo(0,0)
- if(on){refreshTarget();createHud()}
+ if(on){refreshTarget();createHud();audio.start(g,me,wait)}
 }
 function begin(){
  g=make(mode,rule,lineup());wait=1250;view(true)
@@ -1334,6 +1779,7 @@ $('#replay').onclick=()=>{if(paused){paused=false;$('.message').hidden=true;fram
 $('#go').onclick=()=>online?send({t:me===0?'start':'ready'}):begin()
 function end(){
  if(ended)return
+ audio.play(g.winner===-1?'draw':g.winner===g.p[me].team?'win':'loss')
  ended=true;wipe()
  const teamName=g.winner===-1?'Draw':mode==='duo'?sides[g.winner]+' wins':heroes[g.p[g.winner].id].name+' wins'
  $('#headline').textContent=teamName
@@ -1346,6 +1792,7 @@ function end(){
 function pause(){
  if(!playing||ended||online)return
  if(paused){$('#replay').click();return}
+ audio.stop()
  paused=true;wipe();$('#headline').textContent='Paused';$('#summary').textContent='Take a breather.'
  $('#reset').textContent='Change lineup';$('#replay').textContent='Resume';$('.message').hidden=false
 }
@@ -1407,6 +1854,10 @@ function createHud(){
  $('#left').replaceChildren();$('#right').replaceChildren()
  panels=g.p.map(p=>{
   const item=el('div','panel'),info=el('div','info'),label=el('div','player',heroes[p.id].name)
+  if(!online&&p.i===me&&nickname.value.trim()){
+   label.textContent=myName()
+   label.title=myName()+' · '+heroes[p.id].name
+  }
   const stats=el('div','stats'),score=el('span','score'),strain=el('strong','strain'),bars=el('div','bars')
   item.style.setProperty('--team',paint(g.mode,p.i))
   stats.append(strain,score);info.append(label,stats,bars)
@@ -1489,7 +1940,7 @@ function draw(t){
  }else if(wait>0)wait-=dt*1000
  else{
    balance+=dt
-   while(balance>=1/60){tick(g,[input()]);tap=jump=brace=false;balance-=1/60}
+   while(balance>=1/60){tick(g,[input()]);audio.sync(g,me);tap=jump=brace=false;balance-=1/60}
  }
  if(!online)refreshTarget()
  hud()
@@ -1503,13 +1954,14 @@ if(online){
  socket.onmessage=e=>{
   const m=JSON.parse(e.data)
   if(m.t==='lobby'){
+    if(room)audio.lobby(room,m)
     if(playing)view(false)
     if(picker.open&&me!==m.i)picker.close()
     room=m;me=m.i;mode=m.mode;rule=m.rule;tell(m.message);setup()
   }
-  if(m.t==='start'){history=[];ack=since=0;g=m.g;view(true);wait=2500;frameTime=performance.now()}
+  if(m.t==='start'){history=[];ack=since=0;g=m.g;wait=2500;view(true);frameTime=performance.now()}
   if(m.t==='pong')$('#latency').textContent=''+Math.max(0,Math.round(performance.now()-m.at))+' ms'
-  if(m.t==='frame'){g=m.g;wait=m.wait;ack=m.ack;since=m.since}
+  if(m.t==='frame'){g=m.g;audio.sync(g,me);wait=m.wait;ack=m.ack;since=m.since}
  }
  socket.onclose=e=>{
   view(false);$('#go').disabled=true;$('#goLabel').textContent='Offline';cards()

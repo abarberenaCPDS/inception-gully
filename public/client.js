@@ -1,6 +1,7 @@
 import {make,tick,move,cooldown,heroes,rules,paint,clamp,points,sides,cycleTarget,lock,settle,braceThreat} from './game.js'
 import {radius} from './arena.js'
 import {render,pickTarget} from './art.js'
+import {gameAudio} from './audio.js'
 const $=s=>document.querySelector(s)
 const court=$('#court'),picker=$('#picker'),guide=$('#guide')
 const online=!!document.querySelector('script[src="client.js"]')&&/^#(host|join)=/.test(location.hash)&&location.protocol!=='file:'
@@ -9,6 +10,7 @@ let keys=new Set(),touch={x:0,y:0},pin=-1,brace=false,jump=false,tap=false,tapPi
 const tell=msg=>{$('#note').textContent=msg;$('#note').hidden=!msg}
 function send(m){if(socket?.readyState===1)socket.send(JSON.stringify(m))}
 const practice=[0,2,4,1]
+const audio=gameAudio()
 const lineup=()=>online?(room?.members.map(m=>m?.id)??[null,null,null,null]):practice
 let seat=0,choice=0
 const weaknesses=['Long recovery after a throw.','Predictable curve near its target.','Slowest reload in the lineup.','The bank gives opponents time to dash.','Travels slowly at first.','Both sparks follow one path.','Initially slow and narrow.','Cannot pierce a temporary shield.']
@@ -51,8 +53,64 @@ $('#confirm').onclick=()=>{
  else practice[seat]=choice
  picker.close();setup()
 }
+const nickname=$('#nickname')
+const myName=()=>nickname.value.trim()||'You'
+if(!online){
+ $('#setup').classList.add('practice')
+ $('#tag').hidden=false
+ $('h1').textContent='Choose your hero'
+ try{nickname.value=localStorage.getItem('gully.nickname')||''}catch{}
+ nickname.oninput=()=>{
+  $('#myName').textContent=myName()
+  try{localStorage.setItem('gully.nickname',nickname.value)}catch{}
+ }
+}
+function practiceCards(deck){
+ const duo=mode==='duo',grid=el('div','pool'),teams=el('div','teams')
+ const roles=duo?['You','Partner','Rival 1','Rival 2']:['You','Rival 1','Rival 2','Rival 3']
+ const color=i=>duo?(i<2?'var(--blue)':'var(--red)'):paint(mode,i)
+ for(const h of heroes){
+  const owner=practice.indexOf(h.id),b=el('button','portrait')
+  b.setAttribute('aria-pressed',owner===0)
+  b.append(face(h.id),el('span','caption',h.name))
+  if(owner>=0){
+   b.style.setProperty('--side',color(owner))
+   b.append(el('span','flag',owner===0?'✓ You':roles[owner]))
+  }
+  b.title=owner>0?'Swap with '+roles[owner]:h.move+' · '+h.power
+  b.onclick=()=>{
+   if(owner>0)practice[owner]=practice[0]
+   practice[0]=h.id
+   practiceCards(deck)
+   deck.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+  }
+  grid.append(b)
+ }
+ for(const [i,id] of practice.entries()){
+  if(i===0||i===(duo?2:1)){
+   const label=el('h2','groupName',duo?(i?'Opponents · Blaze':'Your team · Tide'):(i?'Opponents':'Your player'))
+   label.style.color=i?'var(--red)':'var(--blue)'
+   teams.append(label)
+  }
+  const b=el('button','slot'),text=el('span','slotText'),who=el('strong','',i?roles[i]:myName())
+  if(i===0)who.id='myName'
+  b.style.setProperty('--side',color(i))
+  text.append(who,el('span','',heroes[id].name))
+  b.append(face(id),text,el('span','kind',i?'Bot':'You'),el('span','edit','›'))
+  b.onclick=()=>selectHero(i,roles[i])
+  teams.append(b)
+ }
+ const left=el('div','selection'),detail=el('div','detail'),h=heroes[practice[0]]
+ detail.setAttribute('aria-live','polite')
+ const info=el('button','','Hero info')
+ info.onclick=()=>selectHero(0,'You')
+ detail.append(el('strong','',h.move),el('span','',h.power),info)
+ left.append(grid,detail)
+ deck.replaceChildren(left,teams)
+}
 function cards(){
  const ids=lineup(),deck=$('#cards'),duo=mode==='duo'
+ if(!online)return practiceCards(deck)
  deck.replaceChildren()
  const order=duo?[me,me^1,me^2,me^3]:[me,...ids.map((_,i)=>i).filter(i=>i!==me)]
  for(const [n,i] of order.entries()){
@@ -116,6 +174,7 @@ function wipe(){
  keys.clear();fire=tap=jump=brace=false;touch={x:0,y:0};$('#thumb').style.transform=''
 }
 function view(on){
+ audio.stop()
  wipe();playing=on;ended=paused=false;pin=-1;balance=0
  if(picker.open)picker.close()
  if(guide.open)guide.close()
@@ -124,7 +183,7 @@ function view(on){
  $('.message').hidden=$('#out').hidden=true
  $('#leave').textContent=online?(me===0?'End match':'Leave room'):'‹ Lineup'
  tell('');window.scrollTo(0,0)
- if(on){refreshTarget();createHud()}
+ if(on){refreshTarget();createHud();audio.start(g,me,wait)}
 }
 function begin(){
  g=make(mode,rule,lineup());wait=1250;view(true)
@@ -143,6 +202,7 @@ $('#replay').onclick=()=>{if(paused){paused=false;$('.message').hidden=true;fram
 $('#go').onclick=()=>online?send({t:me===0?'start':'ready'}):begin()
 function end(){
  if(ended)return
+ audio.play(g.winner===-1?'draw':g.winner===g.p[me].team?'win':'loss')
  ended=true;wipe()
  const teamName=g.winner===-1?'Draw':mode==='duo'?sides[g.winner]+' wins':heroes[g.p[g.winner].id].name+' wins'
  $('#headline').textContent=teamName
@@ -155,6 +215,7 @@ function end(){
 function pause(){
  if(!playing||ended||online)return
  if(paused){$('#replay').click();return}
+ audio.stop()
  paused=true;wipe();$('#headline').textContent='Paused';$('#summary').textContent='Take a breather.'
  $('#reset').textContent='Change lineup';$('#replay').textContent='Resume';$('.message').hidden=false
 }
@@ -216,6 +277,10 @@ function createHud(){
  $('#left').replaceChildren();$('#right').replaceChildren()
  panels=g.p.map(p=>{
   const item=el('div','panel'),info=el('div','info'),label=el('div','player',heroes[p.id].name)
+  if(!online&&p.i===me&&nickname.value.trim()){
+   label.textContent=myName()
+   label.title=myName()+' · '+heroes[p.id].name
+  }
   const stats=el('div','stats'),score=el('span','score'),strain=el('strong','strain'),bars=el('div','bars')
   item.style.setProperty('--team',paint(g.mode,p.i))
   stats.append(strain,score);info.append(label,stats,bars)
@@ -298,7 +363,7 @@ function draw(t){
  }else if(wait>0)wait-=dt*1000
  else{
    balance+=dt
-   while(balance>=1/60){tick(g,[input()]);tap=jump=brace=false;balance-=1/60}
+   while(balance>=1/60){tick(g,[input()]);audio.sync(g,me);tap=jump=brace=false;balance-=1/60}
  }
  if(!online)refreshTarget()
  hud()
@@ -312,13 +377,14 @@ if(online){
  socket.onmessage=e=>{
   const m=JSON.parse(e.data)
   if(m.t==='lobby'){
+    if(room)audio.lobby(room,m)
     if(playing)view(false)
     if(picker.open&&me!==m.i)picker.close()
     room=m;me=m.i;mode=m.mode;rule=m.rule;tell(m.message);setup()
   }
-  if(m.t==='start'){history=[];ack=since=0;g=m.g;view(true);wait=2500;frameTime=performance.now()}
+  if(m.t==='start'){history=[];ack=since=0;g=m.g;wait=2500;view(true);frameTime=performance.now()}
   if(m.t==='pong')$('#latency').textContent=''+Math.max(0,Math.round(performance.now()-m.at))+' ms'
-  if(m.t==='frame'){g=m.g;wait=m.wait;ack=m.ack;since=m.since}
+  if(m.t==='frame'){g=m.g;audio.sync(g,me);wait=m.wait;ack=m.ack;since=m.since}
  }
  socket.onclose=e=>{
   view(false);$('#go').disabled=true;$('#goLabel').textContent='Offline';cards()

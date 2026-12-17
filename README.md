@@ -11,7 +11,9 @@ Four players compete in an elevated stone arena, in pairs or individually. Choos
 
 ## :headphones: Audition sound effects
 
-[Open Sound Check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/sfx/) or open `sfx/index.html` locally. Compare Courtyard, Arcade and Neon with **A/B/C**. Star one take per cue, then use **My picks** to copy or download your shortlist. Choices stay in this browser. The game is still silent.
+[Open Sound Check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/sfx/) or open `sfx/index.html` locally. Compare Courtyard, Arcade and Neon with **A/B/C**. Star one take per cue, then use **My picks** to copy or download your shortlist. Picks stay in this browser and do not override the game mix.
+
+Open **Sound** on the lineup to adjust volume, test Brace or mute all effects. **Meeting Mode** lowers playback to 30% of the chosen volume and filters out distant attacks. Your browser remembers these preferences.
 
 ## :video_game: Choose a mode
 
@@ -23,7 +25,7 @@ Four players compete in an elevated stone arena, in pairs or individually. Choos
 
 ## :busts_in_silhouette: Choose your lineup
 
-Click any portrait in practice to change that hero. Each card opens an [eight-hero picker](docs/previews/picker.jpg) with the move, weakness and counter. In a room, choose your own hero and ready up. The host sets the formation and win condition.
+Enter a nametag and select a portrait in practice. Picking a bot’s hero swaps your two heroes. Use the team list to change any seat or open **Hero info** for the move, weakness and counter. In a room, choose your own hero and ready up. The host sets the formation and win condition.
 
 ![Practice lineup on a desktop and portrait phone](docs/previews/lineup.jpg)
 
@@ -61,6 +63,7 @@ npm run build
 - `npm run arcade` previews the public practice site at [localhost:8080](http://127.0.0.1:8080/).
 - `npm start` opens a private room on port 3000. Open the host URL printed in your terminal, then open the local invite in three other tabs. Keep both links private.
 - `node scrimmage.js` runs 128 bot matches across both formations and win conditions.
+- `npm run test:practice` exercises the offline game at four viewport sizes in installed Chrome. Set `BROWSER_CHANNEL=chromium` for Playwright Chromium. Captures go to `test-results/`.
 - `npm run doctor` checks local tools and cloud sign-ins. Practice works without Azure or GitHub credentials.
 
 Stop either server with Ctrl+C. Rebuild the bundle after browser edits and restart the server to pick up changes.
