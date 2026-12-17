@@ -1,5 +1,7 @@
 # Gully Storm · Monsoon Heights
 
+**v1.4.0 · Abe’s Arcade** — Run `npm run build` and `npm run arcade` to preview the public practice site at [localhost](http://127.0.0.1:8080/). For Windows and Mac setup, Docker, Terraform, and GitHub releases, see [Deployment](docs/DEPLOYMENT.md). Private multiplayer still runs separately with `npm start`.
+
 Four players compete in an elevated stone arena, in pairs or individually. Choose from eight heroes. Build up a rival’s strain, knock them over the rim and claim more of the court. Only powers cross the gold dividers.
 
 ## Choose your lineup

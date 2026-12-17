@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abe’s Arcade</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#12161e;color:#fff6e3;font:1.05rem/1.55 system-ui,sans-serif}
+main{width:min(94%,1120px);margin:auto}
+header{display:flex;align-items:center;gap:12px;padding:28px 0;border-bottom:1px solid #38404c;font-weight:850;letter-spacing:.08em}
+svg{width:36px;fill:#ffbc58}
+article{display:grid;grid-template-columns:2fr 3fr;gap:4vw;align-items:center;margin:clamp(32px,9vh,100px) 0}
+img{width:100%;border-radius:14px;box-shadow:0 22px 65px #0006}
+small{color:#ffbc58;letter-spacing:.16em;font-weight:bold}
+h1{font:italic 950 clamp(3.5rem,7vw,6.7rem)/.91 system-ui;letter-spacing:-.07em;margin:.22em 0}
+p{color:#cbd2dc;max-width:34ch}
+a{display:inline-block;background:#ffbc58;color:#17161a;font-weight:800;padding:14px 24px;border-radius:9px;text-decoration:none;margin-top:10px}
+a:hover{background:#ffdb88}
+a:focus-visible{outline:3px solid white;outline-offset:5px}
+@media(max-width:760px){article{grid-template-columns:1fr}img{grid-row:1}h1{font-size:clamp(2.3rem,11vw,4.5rem)}p{margin:10px 0}header{padding:15px 0}}
+</style>
+<main>
+<header><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 12h30v24H5zM11 4h18v5H11z"/><path fill="#12161e" d="M10 22h4v-4h4v4h4v4h-4v4h-4v-4h-4z"/><circle cx="28" cy="22" r="3" fill="#12161e"/></svg>ABE’S ARCADE</header>
+<article>
+<section><small>MONSOON HEIGHTS</small>
+<h1>GULLY STORM</h1>
+<p>Pick one of eight heroes and knock your rivals off the rooftop. Play solo or in pairs against three bots.</p>
+<a href="/gully-storm/">Play practice &nbsp; →</a>
+</section>
+<img src="/arena.jpg" alt="Gully Storm match on the divided circular rooftop arena">
+</article>
+</main>
+</html>

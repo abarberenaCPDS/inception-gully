@@ -1,0 +1,6 @@
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.tf text eol=lf
+*.yml text eol=lf
+assets/*.txt text eol=lf

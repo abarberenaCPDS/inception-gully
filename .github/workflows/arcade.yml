@@ -1,0 +1,97 @@
+name: Arcade
+on:
+  push:
+    branches: [main]
+    tags: ['bootstrap-v*']
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build && git diff --exit-code -- "Gully Storm.html"
+      - run: npm test
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - run: |
+          terraform -chdir=infra fmt -check
+          terraform -chdir=infra init -backend=false -lockfile=readonly
+          terraform -chdir=infra validate
+          terraform -chdir=infra test
+      - run: |
+          docker build -t arcade:test --build-arg REVISION="$GITHUB_SHA" .
+          docker run -d -p 127.0.0.1:8080:8080 arcade:test
+          node scripts/smoke.js http://127.0.0.1:8080 "$GITHUB_SHA"
+      - if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/bootstrap-v')
+        run: docker save arcade:test -o "${{ runner.temp }}/arcade.tar"
+      - if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/bootstrap-v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: tested-image
+          path: ${{ runner.temp }}/arcade.tar
+          retention-days: 1
+
+  publish:
+    needs: verify
+    if: (github.event_name == 'release' && !github.event.release.prerelease) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/bootstrap-v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-image
+      - id: push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker load -i arcade.tar
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker tag arcade:test "$repo:$GITHUB_SHA"
+          docker push "$repo:$GITHUB_SHA"
+          image=$(docker inspect --format '{{index .RepoDigests 0}}' "$repo:$GITHUB_SHA")
+          [[ "$image" == "$repo@sha256:"* ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "$image" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: publish
+    if: github.event_name == 'release'
+    environment: production
+    concurrency: production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - env:
+          IMAGE: ${{ needs.publish.outputs.image }}
+        run: |
+          host=$(az containerapp update -g rg-abe-arcade -n abe-arcade --image "$IMAGE" --query properties.configuration.ingress.fqdn -o tsv)
+          node scripts/smoke.js "https://$host" "$GITHUB_SHA"

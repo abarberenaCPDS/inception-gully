@@ -3,7 +3,7 @@ import {radius} from './arena.js'
 import {render,pickTarget} from './art.js'
 const $=s=>document.querySelector(s)
 const court=$('#court'),picker=$('#picker'),guide=$('#guide')
-const online=/^#(host|join)=/.test(location.hash)&&location.protocol!=='file:'
+const online=!!document.querySelector('script[src="client.js"]')&&/^#(host|join)=/.test(location.hash)&&location.protocol!=='file:'
 let mode='duo',rule='time',g,me=0,room,socket,playing=false,ended=false,wait=0,paused=false
 let keys=new Set(),touch={x:0,y:0},pin=-1,brace=false,jump=false,tap=false,tapPin=-1,fire=false,frameTime=0,balance=0
 const tell=msg=>{$('#note').textContent=msg;$('#note').hidden=!msg}

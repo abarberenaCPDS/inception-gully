@@ -1,0 +1,12 @@
+**
+!public/
+!public/**
+!assets/
+!assets/**
+!docs/
+!docs/previews/
+!docs/previews/arena.jpg
+!arcade.js
+!arcade.html
+!bundle.js
+!package.json
