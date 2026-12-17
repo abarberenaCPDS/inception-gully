@@ -10,7 +10,7 @@
 
 ## Team playtest · v1.9.0
 
-1. Before the call, open the [connection check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/network/) on the device you will use. Select your city. Keep the tab visible, then copy the report. Repeat during Teams audio. Mark screen sharing separately.
+1. Before the call, open the [connection check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/network/) on the device you will use. Select your city. Keep the tab visible, then copy the report. If a region still says Connecting or Partial, wait a minute and rerun until all three report Complete with 80 replies. Repeat during Teams audio. Mark screen sharing separately.
 2. The owner runs `npm run host` and opens the link privately. Share only the guest QR or invitation. Include a physical phone and a computer. Everyone enters a distinct nametag and checks the version.
 3. Start a 90-second 2v2 match. Try attack, target switch, dash and Brace. Check whether movement jumps or a timely Brace feels late. Compare winner, team score and individual KOs on all screens.
 4. During the next round, reload one guest tab. Rejoin in that same tab within 60 seconds. Check that a bot covers the seat, then the original name, hero and score return.
