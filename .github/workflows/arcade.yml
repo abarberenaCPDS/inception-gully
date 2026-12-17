@@ -65,9 +65,10 @@ jobs:
           docker load -i arcade.tar
           repo="ghcr.io/${GITHUB_REPOSITORY,,}"
           docker tag arcade:test "$repo:$GITHUB_SHA"
-          docker push "$repo:$GITHUB_SHA"
-          image=$(docker inspect --format '{{index .RepoDigests 0}}' "$repo:$GITHUB_SHA")
-          [[ "$image" == "$repo@sha256:"* ]]
+          docker push "$repo:$GITHUB_SHA" | tee "$RUNNER_TEMP/push.log"
+          digest=$(awk '/: digest: sha256:/ {print $3}' "$RUNNER_TEMP/push.log")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          image="$repo@$digest"
           echo "image=$image" >> "$GITHUB_OUTPUT"
           echo "$image" >> "$GITHUB_STEP_SUMMARY"
 
