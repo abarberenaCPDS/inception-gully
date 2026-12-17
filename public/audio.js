@@ -90,7 +90,7 @@ export function gameAudio(){
       previous=snapshot(g)
     },
     lobby(a,b){
-      const change=b.members.filter(Boolean).length-a.members.filter(Boolean).length
+      const change=b.members.filter(m=>!m.bot).length-a.members.filter(m=>!m.bot).length
       if(change)play(change>0?'join':'leave')
       else if(b.members.some((p,i)=>p?.ready&&!a.members[i]?.ready))play('ready')
     }

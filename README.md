@@ -11,6 +11,8 @@ Four players compete in an elevated stone arena, in pairs or individually. Choos
 
 ## :satellite: Check your connection
 
+**Deferred TODO** · Collect Irvine with Teams and Chennai with Teams off and on and compare regions. See the [release checklist](docs/ROADMAP.md).
+
 Open the [connection check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/network/) on your playing device. Keep the page visible for the entire test. Copy one report before joining Teams and one with Teams audio active. Compare the highest player P95 and jitter across regions with complete results. Treat a disconnected or partial run as a reason to retest. Browser refresh rate is measured on the test page, outside a match.
 
 ## :headphones: Audition sound effects
@@ -25,11 +27,11 @@ Open **Sound** on the lineup to adjust volume, test Brace or mute all effects. *
 | --- | --- | --- |
 | Public practice | You and three bots | Open the game link above on a phone or computer. |
 | Offline practice | You and three bots | Open [Gully Storm.html](Gully%20Storm.html) from your local copy. No installation required. |
-| Private multiplayer | One host and three guests | The owner runs `npm run host` and shares the guest link or QR code. |
+| Private multiplayer | One host and one to three guests | The owner runs `npm run host` and shares the guest link or QR code. |
 
 ## :busts_in_silhouette: Choose your lineup
 
-Run **npm run host** with the owner’s GitHub CLI login. Open the private host link within ten minutes. Use **Copy team invite** or show the QR code to teammates. Anyone with that invitation can claim a seat. Close the room when finished. Rooms expire after 90 minutes and reset on deployment.
+Run **npm run host** with the owner’s GitHub CLI login. Open the private host link within ten minutes. Use **Copy team invite** or show the QR code to teammates. Anyone with that invitation can claim a seat. Close the room when finished. Rooms expire after 90 minutes and reset on deployment. Bots fill open seats. If you disconnect during play, return in the same tab within 60 seconds to reclaim your seat. Wins, losses, draws and knockouts last for your current session.
 
 Enter a required nametag of up to 16 characters. Each human needs a distinct name. Select a portrait in practice. Your partner and opponents start with random heroes. **Shuffle bots** keeps your hero. Picking a bot’s hero swaps your two heroes. Use the team list to change any seat or open **Hero info** for the move, weakness and counter. In a room, choose your own hero and ready up. The host sets the formation and win condition.
 

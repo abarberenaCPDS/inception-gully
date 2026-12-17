@@ -12,6 +12,8 @@ for(let attempt=0;attempt<30;attempt++){
     assert.match(await (await get('/network/')).text(),/Connection check/)
     assert.match(await (await get('/sfx/synth.js')).text(),/stormAudio/)
     assert.match(await (await get('/gully-storm/')).text(),/Choose your lineup/)
+    assert.match(await (await get('/room/')).text(),/id="nickname" required/)
+    assert.match(await (await get('/room/lineup.js')).text(),/function fillHeroes/)
     assert.equal((await get('/game')).status,404)
     console.log('Practice ready',health)
     break

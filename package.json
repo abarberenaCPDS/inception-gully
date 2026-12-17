@@ -1,16 +1,17 @@
 {
   "name": "gully-storm",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Four-player monsoon arena and offline practice",
   "main": "server.js",
   "scripts": {
-    "test": "node --test checks.js arcade.test.js",
+    "test": "node --test checks.js arcade.test.js room/engine.test.js",
     "start": "node server.js",
     "host": "node scripts/host.js",
     "build": "node bundle.js",
     "share": "node server.js --share",
     "arcade": "node arcade.js",
     "doctor": "node scripts/doctor.js",
+    "test:room": "node scripts/check-room.js",
     "test:practice": "node scripts/check-practice.js"
   },
   "keywords": [],

@@ -1,5 +1,21 @@
 # Gully Storm 2.0 release plan
 
+## Open follow-ups
+
+- [ ] **Deferred by Abe** · Collect Irvine with Teams audio and Chennai with Teams off and on. Compare P95, jitter and unanswered probes before deciding whether to move the West US 2 server. Include this item in future progress reports. [Connection check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/network/)
+- [ ] Verify a real US and India match on physical phones and computers with voice and optional screen sharing. Record movement, attack and Brace feel, scores and reconnects.
+- [ ] Confirm play.abeisonai.dev DNS and bind HTTPS.
+
+## Irvine baseline
+
+Abe’s desktop, 1728 × 994, Teams off, 2026-12-17 07:29 UTC. The diagnostic page refreshed at 60 fps. Each region answered all 80 probes.
+
+| Endpoint | Median | P95 | Jitter |
+| --- | ---: | ---: | ---: |
+| West US 2 | 58 ms | 91 ms | 26 ms |
+| Chennai | 258 ms | 268 ms | 5 ms |
+| Singapore | 205 ms | 213 ms | 5 ms |
+
 ## Player requirements
 
 - Require a visible nametag before practice or joining multiplayer. Keep names separate from hero names, remember them locally and prevent duplicate human names in a room.

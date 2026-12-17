@@ -15,6 +15,7 @@ function closeRoom(){
   match=null
   mode='duo';rule='time'
   const members=seats.splice(0,4,null,null,null,null)
+  deal()
   for(const ws of members)ws?.close(1000,'Room closed')
 }
 const sockets=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false})
@@ -27,16 +28,33 @@ server.on('upgrade',(req,socket,head)=>{
   sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws,req))
 })
 const seats=[null,null,null,null]
+let ids=fillHeroes(seats)
+const active=w=>w?.readyState===1
+const roster=()=>seats.map((w,i)=>w?{id:w.id,name:w.name,ready:w.ready,bot:!active(w),stats:w.stats}: {id:ids[i],name:heroes[ids[i]].name,bot:true})
+function notifyPlayers(){
+ const members=roster()
+ seats.forEach(w=>{if(active(w))send(w,{t:'players',members})})
+}
+function deal(){
+ ids=fillHeroes(seats.map(w=>w?.id))
+}
+function startPlayer(w,i){
+ send(w,{t:'start',i,mode,rule,members:roster(),g:match,wait:Math.max(0,start-performance.now())})
+}
 let mode='duo',rule='time',match=null,start=0,last=0,debt=0,frame=0
 const send=(ws,o)=>{if(ws.readyState===1&&ws.bufferedAmount<64000)ws.send(JSON.stringify(o))}
 function lobby(message=''){
- const members=seats.map(w=>w?{id:w.id,name:w.name,ready:w.ready}:null)
+ const members=roster()
  seats.forEach((w,i)=>{if(w)send(w,{t:'lobby',i,mode,rule,members,message,
    invite:i===0?guestLink():'',local:!sharing,expires})})
 }
 function reset(message){
  match=null
- seats.forEach(w=>{if(w){w.ready=false;w.u={}}})
+ seats.forEach((w,i)=>{
+   if(!active(w))seats[i]=null
+   else {w.ready=false;w.u={}}
+ })
+ deal()
  lobby(message)
 }
 const axis=x=>Number.isFinite(x)?clamp(x,-1,1):0
@@ -75,12 +93,28 @@ sockets.on('connection',(ws,request)=>{
      }
    }
    if(!host||![host,invite].includes(m.key)){ws.close(1008,'Invalid or expired room link');return}
+   if(match){
+     const j=seats.findIndex((w,n)=>w&&(n===0?m.key===host:m.key===invite&&m.resume===w.resume))
+     const old=seats[j]
+     if(!old||active(old)||Date.now()>old.until){
+       ws.close(1008,'Match in progress. Wait for the next round.');return
+     }
+     clearTimeout(timeout)
+     Object.assign(ws,{id:old.id,name:old.name,resume:old.resume,stats:old.stats,u:{},ready:true,seq:0,since:0})
+     seats[j]=ws
+     startPlayer(ws,j)
+     notifyPlayers()
+     return
+   }
    if(seats.some(w=>w?.name.toLowerCase()===name.toLowerCase())){ws.close(1008,'Name taken. Pick a different nametag.');return}
    clearTimeout(timeout)
    ws.name=name
    const j=m.key===host?0:seats.findIndex((w,n)=>n>0&&!w)
    if(j<0||seats[j]){ws.close(1008,'Seat taken or room full');return}
-   ws.id=fillHeroes(seats.map(w=>w?.id))[j]
+   ws.id=ids[j]
+   ws.resume=token()
+   ws.stats={wins:0,losses:0,draws:0,kos:0}
+   send(ws,{t:'seat',resume:ws.resume})
    ws.u={};ws.ready=false;seats[j]=ws;lobby();return
   }
   if(m.t==='close'&&i===0&&authorize){closeRoom();return}
@@ -108,19 +142,19 @@ sockets.on('connection',(ws,request)=>{
    return
   }
   if(m.t==='pick'&&Number.isInteger(m.id)&&heroes[m.id]&&!seats.some(w=>w?.id===m.id)){
-   ws.id=m.id;ws.ready=false
+   ws.id=m.id;ws.ready=false;deal()
   }
   if(i===0&&m.t==='options'){
    mode=m.mode==='solo'?'solo':'duo';rule=m.rule==='last'?'last':'time'
-   if(m.rotate)seats.push(seats.splice(1,1)[0])
+   if(m.rotate){seats.push(seats.splice(1,1)[0]);ids.push(ids.splice(1,1)[0])}
    seats.forEach(w=>{if(w)w.ready=false})
   }
   if(i>0&&m.t==='ready')ws.ready=!ws.ready
-  if(m.t==='start'&&i===0&&seats.every((w,n)=>w&&(n===0||w.ready))){
-   seats.forEach(w=>{w.u={};w.seq=0;w.since=0})
-   match=make(mode,rule,seats.map(w=>w.id))
+  if(m.t==='start'&&i===0&&seats.filter(active).length>=2&&seats.every((w,n)=>!w||active(w)&&(n===0||w.ready))){
+   seats.forEach(w=>{if(w){w.u={};w.seq=0;w.since=0}})
+   match=make(mode,rule,ids)
    start=performance.now()+2500;last=start;debt=frame=0
-   seats.forEach(w=>send(w,{t:'start',g:match}));return
+   seats.forEach((w,i)=>{if(w)startPlayer(w,i)});return
   }
   lobby()
  })
@@ -128,6 +162,11 @@ sockets.on('connection',(ws,request)=>{
   clearTimeout(timeout)
   const i=seats.indexOf(ws)
   if(i!==-1){
+   if(match){
+     ws.until=Date.now()+60000
+     notifyPlayers()
+     return
+   }
    seats[i]=null
    reset(i?'A seat opened. Rejoin with the same link.':'Waiting for the host to return.')
   }
@@ -138,16 +177,27 @@ const loop=setInterval(()=>{
  const now=performance.now(),wait=Math.max(0,start-now)
  if(!wait){
   debt+=Math.min(.15,(now-last)/1000);last=now
-  while(debt>=1/60){
-   const input=seats.map(w=>Date.now()-w.last>700?{}:w.u)
+  while(debt>=1/60&&match.winner===null){
+   const input=seats.map(w=>!active(w)?undefined:Date.now()-w.last>700?{}:w.u)
    tick(match,input)
-   for(const w of seats){w.u.dash=false;w.u.brace=false;w.u.tap=false;w.since=(w.since||0)+1/60}
+   for(const w of seats)if(active(w)){w.u.dash=false;w.u.brace=false;w.u.tap=false;w.since=(w.since||0)+1/60}
    debt-=1/60
   }
  }
- if(frame++%3===0||match.winner!==null)seats.forEach(w=>send(w,{t:'frame',g:match,wait,ack:w.seq,since:w.since}))
+ if(match.winner!==null){
+   seats.forEach((w,i)=>{
+     if(!w)return
+     w.stats.kos+=match.p[i].score
+     w.stats[match.winner===-1?'draws':match.winner===match.p[i].team?'wins':'losses']++
+   })
+   notifyPlayers()
+ }
+ if(frame++%3===0||match.winner!==null)seats.forEach(w=>{
+   if(active(w))send(w,{t:'frame',g:match,wait,ack:w.seq,since:w.since})
+ })
 },1000/60)
 const cleanup=setInterval(()=>{
+  if(match&&seats[0]?.until<Date.now())reset('Host disconnected. Waiting for a new round.')
   for(const ws of sockets.clients){
     if(!ws.alive)ws.terminate()
     else {ws.alive=false;ws.ping()}

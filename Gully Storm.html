@@ -328,7 +328,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
 </style></head>
 <body>
 <main id="setup">
-<header><div class="wrap"><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#e9bd70"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#fff5d7" stroke="#18151a" stroke-width="3"/></svg>GULLY <span>STORM</span></div><div class="status"><div id="badge">Practice · 3 bots</div><small class="semver">v1.6.0</small></div></div></header>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#e9bd70"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#fff5d7" stroke="#18151a" stroke-width="3"/></svg>GULLY <span>STORM</span></div><div class="status"><div id="badge">Practice · 3 bots</div><small class="semver">v1.7.0</small></div></div></header>
 <section class="banner"><div class="wrap"><div class="eyebrow">Monsoon Heights</div><h1>Choose your lineup</h1><p id="objective"></p></div></section>
 <div class="wrap deck">
  <section class="options" aria-label="Match settings">
@@ -360,7 +360,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
    <button class="key" id="fire" aria-label="Attack" aria-keyshortcuts="X"><svg viewBox="0 0 40 40"><path d="M19 1H35L23 16H33L6 39 16 23H6Z"/></svg>Attack<small>X</small></button>
   </div>
  </div>
- <div class="bottom"><button id="leave">Exit</button><small class="semver">v1.6.0</small><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
+ <div class="bottom"><button id="leave">Exit</button><small class="semver">v1.7.0</small><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
  <div class="message" hidden><section><h2 id="headline"></h2><p id="summary"></p><button id="replay" class="action">Rematch</button><button id="reset">Change lineup</button></section></div>
 </section>
 <dialog id="qrDialog" aria-labelledby="qrTitle">
@@ -1593,7 +1593,7 @@ function gameAudio(){
       previous=snapshot(g)
     },
     lobby(a,b){
-      const change=b.members.filter(Boolean).length-a.members.filter(Boolean).length
+      const change=b.members.filter(m=>!m.bot).length-a.members.filter(m=>!m.bot).length
       if(change)play(change>0?'join':'leave')
       else if(b.members.some((p,i)=>p?.ready&&!a.members[i]?.ready))play('ready')
     }
@@ -1633,7 +1633,7 @@ function describe(){
  $('#weakness').textContent=weaknesses[choice]
  for(const b of $('#roster').children){
   const id=Number(b.dataset.hero)
-  b.disabled=ids.some((v,i)=>v===id&&i!==seat)
+  b.disabled=ids.some((v,i)=>v===id&&i!==seat&&!room?.members[i].bot)
   b.setAttribute('aria-pressed',id===choice)
   b.title=b.disabled?'Already in the lineup':heroes[id].name
  }
@@ -1692,7 +1692,7 @@ function cards(){
    b.style.setProperty('--side',color(owner))
    b.append(el('span','flag',owner===0?'✓ You':roles[owner]))
   }
-  b.disabled=online&&owner>0
+  b.disabled=online&&owner>0&&!room.members[order[owner]].bot
   b.title=owner>0?(online?'Chosen by ':'Swap with ')+roles[owner]:h.move+' · '+h.power
   b.onclick=()=>{
    if(online){send({t:'pick',id:h.id});return}
@@ -1710,14 +1710,18 @@ function cards(){
    label.style.color=color(i)
    teams.append(label)
   }
-  const b=el('button','slot'),text=el('span','slotText'),who=el('strong','',online?member?.name||'Open seat':i?roles[i]:myName())
+  const b=el('button','slot'),text=el('span','slotText'),who=el('strong','',online?member?.bot?roles[i]:member?.name||'Open seat':i?roles[i]:myName())
   if(i===0)who.id='myName'
   b.style.setProperty('--side',color(i))
   text.append(who,el('span','',heroes[id]?.name||'Waiting'))
+  if(member?.stats){
+   const {wins,losses,draws,kos}=member.stats
+   if(wins+losses+draws)text.append(el('small','',wins+'W '+losses+'L '+draws+'D · '+kos+' KO'))
+  }
   b.disabled=online&&i!==0
   if(id!=null)b.append(face(id))
   else b.append(el('span','facePlaceholder'))
-  b.append(text,el('span','kind',online?(!i?'You':!member?'':index===0?'Host':member.ready?'Ready':'Picking'):i?'Bot':'You'))
+  b.append(text,el('span','kind',online?(!i?'You':member?.bot?'Bot':!member?'':index===0?'Host':member.ready?'Ready':'Picking'):i?'Bot':'You'))
   if(!b.disabled)b.append(el('span','edit','›'))
   b.onclick=()=>selectHero(i,roles[i])
   teams.append(b)
@@ -1757,11 +1761,11 @@ function setup(){
  $('#qr').hidden=room.local
  $('#qr').disabled=!room.invite
  $('#closeRoom').hidden=!room.expires
- $('#rotate').hidden=mode!=='duo';$('#rotate').disabled=room.members.includes(null)
+ $('#rotate').hidden=mode!=='duo';$('#rotate').disabled=room.members.filter(m=>!m.bot).length<2
  $('#invite').hidden=true;$('#copy').textContent=room.invite?(room.local?'Copy local test link':'Copy team invite'):'Waiting for tunnel…'
  $('#copy').disabled=!room.invite
- $('#badge').textContent=(room.local?'Local test':'Live room')+' · '+room.members.filter(Boolean).length+' / 4'
- const ok=room.members.every((m,i)=>m&&(i===0||m.ready))
+ $('#badge').textContent=(room.local?'Local test':'Live room')+' · '+room.members.filter(m=>!m.bot).length+' / 4'
+ const ok=room.members.filter(m=>!m.bot).length>=2&&room.members.every((m,i)=>m.bot||i===0||m.ready)
  $('#go').disabled=host&&!ok
  $('#goLabel').textContent=host?(ok?'Start match':'Waiting for players'):room.members[me].ready?'Cancel ready':'Ready up'
 }
@@ -1823,6 +1827,10 @@ function end(){
  $('#out').hidden=true;$('.message').hidden=false;$('#replay').hidden=online
  $('#reset').hidden=online&&me!==0;$('#replay').textContent='Rematch'
  $('#reset').textContent=online?'Return to room':'Change setup'
+ if(room?.members[me].stats){
+  const {wins,losses,draws,kos}=room.members[me].stats
+  $('#summary').textContent+=' · Session '+wins+'W '+losses+'L '+draws+'D · '+kos+' KO'
+ }
  if(online&&me!==0)$('#summary').textContent+=' · Waiting for host'
 }
 function pause(){
@@ -1890,7 +1898,7 @@ function createHud(){
  $('#left').replaceChildren();$('#right').replaceChildren()
  panels=g.p.map(p=>{
   const item=el('div','panel'),info=el('div','info'),label=el('div','player',heroes[p.id].name)
-  label.textContent=room?.members[p.i]?.name||(p.i===me?myName():heroes[p.id].name)
+  label.textContent=room?.members[p.i]?.bot?'Bot · '+heroes[p.id].name:room?.members[p.i]?.name||(p.i===me?myName():heroes[p.id].name)
   label.title=label.textContent+' · '+heroes[p.id].name
   const stats=el('div','stats'),score=el('span','score'),strain=el('strong','strain'),bars=el('div','bars')
   item.style.setProperty('--team',paint(g.mode,p.i))
@@ -1981,12 +1989,24 @@ function draw(t){
  render(court,online?predicted(t):g,me,pin)
 
 }
+let resume='',reconnectUntil=0,retries=0,retryTimer
+try{resume=sessionStorage.getItem('gully.seat')||''}catch{}
 function connect(){
+ clearTimeout(retryTimer)
  $('#go').disabled=true;nickname.disabled=true;tell('Joining the room…')
  socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/game')
- socket.onopen=()=>send({t:'join',key:location.hash.split('=')[1],asHost:location.hash.startsWith('#host='),name:myName()})
+ socket.onopen=()=>send({t:'join',resume,key:location.hash.split('=')[1],asHost:location.hash.startsWith('#host='),name:myName()})
  socket.onmessage=e=>{
   const m=JSON.parse(e.data)
+  if(m.t==='seat'){
+    resume=m.resume
+    try{sessionStorage.setItem('gully.seat',resume)}catch{}
+  }
+  if(m.t==='players'&&room){
+    room.members=m.members
+    if(playing)createHud()
+  }
+  if(m.t==='lobby'||m.t==='start'){retries=reconnectUntil=0}
   if(m.t==='qr'){
    $('#code').src=m.src
    $('#expiry').textContent=room.expires?'Room closes at '+new Date(room.expires).toLocaleTimeString():'Keep this invitation private.'
@@ -1999,13 +2019,23 @@ function connect(){
     if(picker.open&&me!==m.i)picker.close()
     $('h1').textContent='Choose your hero';room=m;me=m.i;mode=m.mode;rule=m.rule;tell(m.message);setup()
   }
-  if(m.t==='start'){history=[];ack=since=0;g=m.g;wait=2500;view(true);frameTime=performance.now()}
+  if(m.t==='start'){
+    room={...room,...m};me=m.i;mode=m.mode;rule=m.rule
+    history=[];ack=since=0;g=m.g;wait=m.wait;view(true);frameTime=performance.now()
+  }
   if(m.t==='pong')$('#latency').textContent=''+Math.max(0,Math.round(performance.now()-m.at))+' ms'
   if(m.t==='frame'){g=m.g;audio.sync(g,me);wait=m.wait;ack=m.ack;since=m.since}
  }
  socket.onclose=e=>{
+  if(playing&&!reconnectUntil)reconnectUntil=Date.now()+58000
   room=null;view(false);nickname.disabled=false;$('#lobby').hidden=true;$('#qrDialog').close()
   $('#go').disabled=false;$('#goLabel').textContent='Retry';setup()
+  if(Date.now()<reconnectUntil&&e.code===1006){
+    tell('Disconnected. A bot is covering your seat. Reconnecting…')
+    retryTimer=setTimeout(connect,Math.min(4000,800*2**retries++))
+    return
+  }
+  reconnectUntil=0
   tell((e.reason||'Room disconnected.')+' Reload to rejoin, or ')
   const a=document.createElement('a');a.href=location.pathname.startsWith('/room/')?'/gully-storm/':'/';a.textContent='start practice';$('#note').append(a)
  }
