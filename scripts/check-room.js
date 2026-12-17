@@ -49,6 +49,10 @@ async function join(link,name,width=1280,height=800){
 try{
   host=await join(url,'Host test')
   if(!await host.isVisible('#copy'))throw Error(await host.textContent('#note'))
+  assert.ok(!host.url().includes('#host='))
+  await host.reload()
+  await host.click('#go')
+  await host.waitForSelector('#copy')
   await host.context().grantPermissions(['clipboard-read','clipboard-write'])
   await host.click('#copy')
   const link=await host.evaluate(()=>navigator.clipboard.readText())
@@ -105,7 +109,7 @@ try{
     for(const result of final)assert.deepEqual(result,final[0])
     console.log('Four-player final score matched',final[0])
   }
-  await host.click('#leave')
+  await host.click(process.argv.includes('--full')?'#reset':'#leave')
   await guest.waitForSelector('.portrait')
   await guest.close()
   await host.waitForFunction(()=>document.querySelector('#badge').textContent.includes('3 / 4'))

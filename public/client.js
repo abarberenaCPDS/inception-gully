@@ -5,7 +5,8 @@ import {render,pickTarget} from './art.js'
 import {gameAudio} from './audio.js'
 const $=s=>document.querySelector(s)
 const court=$('#court'),picker=$('#picker'),guide=$('#guide')
-const online=!!document.querySelector('script[src="client.js"]')&&/^#(host|join)=/.test(location.hash)&&location.protocol!=='file:'
+const roomKey=location.hash||window.history.state?.roomKey||''
+const online=!!document.querySelector('script[src="client.js"]')&&/^#(host|join)=/.test(roomKey)&&location.protocol!=='file:'
 let mode='duo',rule='time',g,me=0,room,socket,playing=false,ended=false,wait=0,paused=false
 let keys=new Set(),touch={x:0,y:0},pin=-1,brace=false,jump=false,tap=false,tapPin=-1,fire=false,frameTime=0,balance=0
 const tell=msg=>{$('#note').textContent=msg;$('#note').hidden=!msg}
@@ -393,7 +394,7 @@ function connect(){
  clearTimeout(retryTimer)
  $('#go').disabled=true;nickname.disabled=true;tell('Joining the room…')
  socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/game')
- socket.onopen=()=>send({t:'join',resume,key:location.hash.split('=')[1],asHost:location.hash.startsWith('#host='),name:myName()})
+ socket.onopen=()=>send({t:'join',resume,key:roomKey.split('=')[1],asHost:roomKey.startsWith('#host='),name:myName()})
  socket.onmessage=e=>{
   const m=JSON.parse(e.data)
   if(m.t==='seat'){
@@ -404,7 +405,12 @@ function connect(){
     room.members=m.members
     if(playing)createHud()
   }
-  if(m.t==='lobby'||m.t==='start'){retries=reconnectUntil=0}
+  if(m.t==='lobby'||m.t==='start'){
+    retries=reconnectUntil=0
+    if(location.hash.startsWith('#host=')){
+      window.history.replaceState({roomKey},'',location.pathname)
+    }
+  }
   if(m.t==='qr'){
    $('#code').src=m.src
    $('#expiry').textContent=room.expires?'Room closes at '+new Date(room.expires).toLocaleTimeString():'Keep this invitation private.'
@@ -433,6 +439,7 @@ function connect(){
   }
  }
  socket.onclose=e=>{
+  if(e.reason==='Room closed')window.history.replaceState(null,'',location.pathname)
   if(playing&&!reconnectUntil)reconnectUntil=Date.now()+58000
   room=null;view(false);nickname.disabled=false;$('#lobby').hidden=true;$('#qrDialog').close()
   $('#go').disabled=false;$('#goLabel').textContent='Retry';setup()
@@ -449,7 +456,7 @@ function connect(){
 if(online){
  $('#badge').textContent='Private room'
  $('h1').textContent='Enter your nametag'
- $('#goLabel').textContent=location.hash.startsWith('#host=')?'Open room':'Join room'
+ $('#goLabel').textContent=roomKey.startsWith('#host=')?'Open room':'Join room'
 }
 setup()
 document.fonts.ready.then(()=>{if(!playing)setup()})

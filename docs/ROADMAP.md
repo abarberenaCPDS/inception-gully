@@ -1,5 +1,7 @@
 # Gully Storm 2.0 release plan
 
+**Release hold** · Keep v1.9.0 as the latest stable release until Abe and the team complete a real cross-country playtest. Keep v2.0.0 unpublished until then.
+
 ## Open follow-ups
 
 - [ ] **Deferred by Abe** · Collect Irvine with Teams audio and Chennai with Teams off and on. Compare P95, jitter and unanswered probes before deciding whether to move the West US 2 server. Include this item in future progress reports. [Connection check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/network/)

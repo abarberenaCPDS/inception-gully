@@ -37,6 +37,7 @@ export function arcade({authorize=authorizer()}={}){
   const server=createServer((req,res)=>{
     const path=req.url.split('?')[0]
     res.setHeader('X-Content-Type-Options','nosniff')
+    res.setHeader('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
     res.setHeader('Referrer-Policy','no-referrer')
     res.setHeader('Cache-Control','no-store')
     if(!['GET','HEAD'].includes(req.method)){
