@@ -11,7 +11,7 @@ Four players compete in an elevated stone arena, in pairs or individually. Choos
 
 ## :satellite: Check your connection
 
-**Release hold** · Stay on v1.9.0 until the team playtest. **Deferred TODO** · Collect Irvine with Teams and Chennai with Teams off and on and compare regions. See the [release checklist](docs/ROADMAP.md).
+**Release hold** · Stay on v1.9.0 until the team playtest. **Deferred TODO** · Collect Irvine with Teams and Chennai with Teams off and on and compare regions. Use the [team playtest checklist](docs/ROADMAP.md#team-playtest--v190).
 
 Open the [connection check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/network/) on your playing device. Keep the page visible for the entire test. Copy one report before joining Teams and one with Teams audio active. Compare the highest player P95 and jitter across regions with complete results. Treat a disconnected or partial run as a reason to retest. Browser refresh rate is measured on the test page, outside a match.
 

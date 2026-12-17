@@ -79,7 +79,6 @@ try{
   }
   await host.click('#go',{timeout:10000})
   await Promise.all(pages.map(p=>p.waitForSelector('#court',{state:'visible'})))
-  await host.keyboard.press('x')
   await Promise.all(pages.map(p=>p.waitForFunction(()=>/^1:2[0-9]$/.test(document.querySelector('#timer').textContent))))
   if(process.argv.includes('--jitter')){
     await guest.waitForFunction(()=>parseInt(document.querySelector('#latency').textContent)>=180)
@@ -89,6 +88,8 @@ try{
     await guest.keyboard.up('ArrowUp')
     console.log('Simulated delayed movement and server-confirmed Brace passed')
   }
+  // A random opening hit can put this guest in recoil, which legitimately blocks Brace.
+  await host.keyboard.press('x')
   const lists=await Promise.all(pages.map(p=>p.locator('.player').allTextContents()))
   for(const list of lists)assert.deepEqual(list,lists[0])
   await guest.reload().catch(()=>{throw Error('Rejoin navigation failed')})

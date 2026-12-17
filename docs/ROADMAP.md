@@ -8,6 +8,20 @@
 - [ ] Verify a real US and India match on physical phones and computers with voice and optional screen sharing. Record movement, attack and Brace feel, scores and reconnects.
 - [ ] Confirm play.abeisonai.dev DNS and bind HTTPS.
 
+## Team playtest · v1.9.0
+
+1. Before the call, open the [connection check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/network/) on the device you will use. Select your city. Keep the tab visible, then copy the report. Repeat during Teams audio. Mark screen sharing separately.
+2. The owner runs `npm run host` and opens the link privately. Share only the guest QR or invitation. Include a physical phone and a computer. Everyone enters a distinct nametag and checks the version.
+3. Start a 90-second 2v2 match. Try attack, target switch, dash and Brace. Check whether movement jumps or a timely Brace feels late. Compare winner, team score and individual KOs on all screens.
+4. During the next round, reload one guest tab. Rejoin in that same tab within 60 seconds. Check that a bot covers the seat, then the original name, hero and score return.
+5. Try individual Last standing with two or three people. Check elimination, watching, session totals and returning to the room. Close the room afterward.
+
+Copy this row per player. Keep invitation URLs, QR images and credentials out of the notes.
+
+| City | Device and browser | Teams and sharing | Region report | Movement, attack and Brace | Score and rejoin | Issues to reproduce |
+| --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | |
+
 ## Irvine baseline
 
 Abe’s desktop, 1728 × 994, Teams off, 2026-12-17 07:29 UTC. The diagnostic page refreshed at 60 fps. Each region answered all 80 probes.
