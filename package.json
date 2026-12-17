@@ -1,11 +1,12 @@
 {
   "name": "gully-storm",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Four-player monsoon arena and offline practice",
   "main": "server.js",
   "scripts": {
     "test": "node --test checks.js arcade.test.js",
     "start": "node server.js",
+    "host": "node scripts/host.js",
     "build": "node bundle.js",
     "share": "node server.js --share",
     "arcade": "node arcade.js",
@@ -16,6 +17,7 @@
   "author": "",
   "type": "module",
   "dependencies": {
+    "qrcode-generator": "^2.0.4",
     "ws": "^8.23.2"
   },
   "devDependencies": {

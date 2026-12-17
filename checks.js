@@ -1,10 +1,17 @@
 import {limit,radius,lanes,world,margin,project,unproject,groundStep,maxGround,half,row,shiftCourt,posts,spawn} from './public/arena.js'
 import test from 'node:test'
 import {soundEvents} from './public/audio.js'
+import {nametag,fillHeroes} from './public/lineup.js'
 import assert from 'node:assert/strict'
 import {tick,make,heroes,rules,points,cycleTarget,lock,move,attacks,braceThreat} from './public/game.js'
 
 const idle=()=>[{},{},{},{}]
+test('names must be visible and randomized seats preserve human choices',()=>{
+  for(const invalid of ['','   ','\u200b',null,123,'abcdefghijklmnopq'])assert.equal(nametag(invalid),'')
+  assert.equal(nametag('  ரவி  '),'ரவி')
+  assert.deepEqual(fillHeroes([5,null,0,null],()=>0),[5,1,0,2])
+  assert.deepEqual(fillHeroes([5,null,0,null],()=>.99),[5,7,0,6])
+})
 test('confirmed sound events distinguish local Brace, distant dash and the final seconds',()=>{
   const g=make(),before=structuredClone(g)
   before.time=84.9;g.time=85

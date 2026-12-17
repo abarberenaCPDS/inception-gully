@@ -15,7 +15,8 @@ COPY network/ network/
 COPY --from=build ["/build/Gully Storm.html", "./"]
 COPY arcade.js arcade.html package.json ./
 COPY sfx/ sfx/
-COPY public/*.ttf public/
+COPY public/ public/
+COPY room/ room/
 COPY assets/*-OFL.txt assets/
 COPY docs/previews/arena.jpg docs/previews/
 ARG REVISION=local

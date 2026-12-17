@@ -241,6 +241,14 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
 .semver{font:700 12px/1.2 Barlow;letter-spacing:.45px;color:#eee1c7;background:#17161ce8;border:1px solid #ffe1ad40;padding:4px 7px;border-radius:4px;white-space:nowrap;pointer-events:none}
 .player,.slotText strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #audioSettings{margin-right:auto;font-weight:700}
+#code{display:block;width:min(100%,340px);margin:20px auto;image-rendering:pixelated}
+#lobby{flex-wrap:wrap}
+#lobby button{white-space:nowrap}
+#nickname:invalid{border-color:#feb773}
+#nickname:disabled{color:var(--cream);opacity:1}
+#shuffle{font:700 14px Barlow;padding:7px;color:var(--blue)}
+.portrait:disabled .face{opacity:.72}
+.slot:disabled{cursor:default}
 #audioDialog label{display:flex;align-items:center;gap:9px;margin:18px 0;font-weight:700}
 #audioDialog input{accent-color:var(--gold)}
 #audioDialog input[type=checkbox]{width:20px;height:20px}

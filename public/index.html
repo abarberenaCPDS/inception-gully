@@ -10,10 +10,10 @@
 <section class="banner"><div class="wrap"><div class="eyebrow">Monsoon Heights</div><h1>Choose your lineup</h1><p id="objective"></p></div></section>
 <div class="wrap deck">
  <section class="options" aria-label="Match settings">
-  <label id="tag" hidden>Nametag <input id="nickname" placeholder="Your name" maxlength="16" autocomplete="nickname"></label>
+  <label id="tag">Nametag <input id="nickname" required placeholder="Your name (required)" maxlength="16" autocomplete="nickname"></label>
   <div class="seg" role="group" aria-label="Formation"><button data-mode="duo">2v2</button><button data-mode="solo">Individual</button></div>
   <div class="seg" role="group" aria-label="Win condition"><button data-rule="time">90 seconds</button><button data-rule="last">Last standing</button></div>
-  <div id="lobby" hidden><button id="rotate">Rotate partners</button><button id="copy">Copy invite</button></div>
+  <div id="lobby" hidden><button id="rotate">Rotate partners</button><button id="copy">Copy invite</button><button id="qr">QR code</button><button id="closeRoom">Close room</button></div>
  </section>
  <div id="invite" role="status" hidden></div><div id="note" role="status" hidden></div>
  <section id="cards" aria-label="Lineup"></section>
@@ -41,6 +41,11 @@
  <div class="bottom"><button id="leave">Exit</button><small class="semver">v{{version}}</small><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
  <div class="message" hidden><section><h2 id="headline"></h2><p id="summary"></p><button id="replay" class="action">Rematch</button><button id="reset">Change lineup</button></section></div>
 </section>
+<dialog id="qrDialog" aria-labelledby="qrTitle">
+ <div class="row"><h2 id="qrTitle">Join the game</h2><button data-close aria-label="Close QR code">×</button></div>
+ <img id="code" alt="Team invitation QR code">
+ <p id="expiry"></p>
+</dialog>
 <dialog id="audioDialog" aria-labelledby="audioTitle">
  <div class="row"><h2 id="audioTitle">Sound effects</h2><button data-close aria-label="Close sound settings">×</button></div>
  <label>Volume <input id="volume" type="range" min="0" max="100" value="45"><output id="level" for="volume"></output></label>

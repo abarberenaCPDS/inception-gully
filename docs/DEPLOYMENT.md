@@ -1,6 +1,6 @@
 # Abe’s Arcade · v1.4.0
 
-The public container serves the arcade at `/`, standalone practice at `/gully-storm/`, a preview image and `/healthz`. It contains no multiplayer server. Keep `npm start` for local four-seat rehearsals. GitHub Actions authenticates deployments to Azure. Player-facing GitHub host sign-in is a later feature.
+The public container serves the arcade at `/`, standalone practice at `/gully-storm/`, a preview image and `/healthz`. The same replica serves /room/ and /game for one private room. Keep the maximum replica count at one. Releasing a revision interrupts matches. Use npm start for local rehearsals. The owner runs npm run host with GitHub CLI. GitHub Actions records only the fingerprint and the server verifies the successful owner dispatch before opening the room. Keep the original host URL private.
 
 ## Windows and macOS
 

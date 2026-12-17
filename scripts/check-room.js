@@ -1,0 +1,83 @@
+import {chromium} from 'playwright'
+import {once} from 'node:events'
+import {randomBytes} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
+import assert from 'node:assert/strict'
+import {arcade} from '../arcade.js'
+
+const live=process.argv.includes('--live')
+let server,url
+if(live){
+  const output=execFileSync(process.execPath,['scripts/host.js'],{encoding:'utf8',timeout:190000})
+  url=output.trim().split('\n').at(-1)
+}else{
+  const key=randomBytes(32).toString('hex')
+  server=arcade({authorize:async k=>k===key}).listen(0,'127.0.0.1')
+  await once(server,'listening')
+  url='http://127.0.0.1:'+server.address().port+'/room/#host='+key
+}
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
+const errors=[]
+let host
+async function join(link,name,width=1280,height=800){
+  const context=await browser.newContext({viewport:{width,height},hasTouch:width<1000})
+  const page=await context.newPage()
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto(link,{timeout:90000}).catch(()=>{throw Error('Room navigation failed')})
+  await page.fill('#nickname',name)
+  await page.click('#go')
+  await page.waitForSelector('.portrait, #note:not([hidden])')
+  await page.waitForFunction(()=>document.querySelector('.portrait')||document.querySelector('#goLabel').textContent==='Retry')
+  return page
+}
+try{
+  host=await join(url,'Host test')
+  if(!await host.isVisible('#copy'))throw Error(await host.textContent('#note'))
+  await host.context().grantPermissions(['clipboard-read','clipboard-write'])
+  await host.click('#copy')
+  const link=await host.evaluate(()=>navigator.clipboard.readText())
+  assert.ok(link.includes('/room/#join='))
+  await host.click('#qr')
+  await host.waitForFunction(()=>document.querySelector('#code').naturalWidth>0)
+  await host.click('#qrDialog [data-close]')
+  const guest=await join(link,'Host test',390,844)
+  assert.match(await guest.textContent('#note'),/Name taken/)
+  await guest.fill('#nickname','சென்னை')
+  await guest.click('#go')
+  await guest.waitForSelector('.portrait')
+  const pages=[host,guest,await join(link,'Player 3',844,390),await join(link,'Player 4')]
+  await host.waitForFunction(()=>!document.querySelector('#rotate').disabled)
+  const fifth=await join(link,'Overflow')
+  assert.match(await fifth.textContent('#note'),/full/)
+  await fifth.close()
+  await host.click('#rotate')
+  await guest.locator('.portrait:not([disabled]):not([aria-pressed=true])').first().click()
+  await guest.waitForFunction(()=>document.querySelector('.portrait[aria-pressed=true]')!==null)
+  for(const p of pages.slice(1)){
+    assert.equal(await p.isVisible('#copy'),false)
+    await p.click('#go')
+  }
+  await host.click('#go',{timeout:10000})
+  await Promise.all(pages.map(p=>p.waitForSelector('#court',{state:'visible'})))
+  await host.keyboard.press('x')
+  await Promise.all(pages.map(p=>p.waitForFunction(()=>/^1:2[0-9]$/.test(document.querySelector('#timer').textContent))))
+  const lists=await Promise.all(pages.map(p=>p.locator('.player').allTextContents()))
+  for(const list of lists)assert.deepEqual(list,lists[0])
+  await host.click('#leave')
+  await guest.waitForSelector('.portrait')
+  await guest.close()
+  await host.waitForFunction(()=>document.querySelector('#badge').textContent.includes('3 / 4'))
+  const rejoined=await join(link,'சென்னை')
+  await rejoined.waitForSelector('.portrait')
+  assert.equal(await rejoined.textContent('#goLabel'),'Ready up')
+  assert.deepEqual(errors,[])
+  console.log(live?'Azure':'Loopback','QR, invitations, names, four-seat limit, match and rejoin passed')
+}finally{
+  if(host&&await host.isVisible('#closeRoom')){
+    host.once('dialog',d=>d.accept())
+    await host.click('#closeRoom')
+    await host.waitForSelector('#nickname:enabled')
+  }
+  await browser.close()
+  server?.close()
+}

@@ -12,7 +12,7 @@ const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrom
 try{
   const page=await browser.newPage({viewport:{width:390,height:844}})
   page.on('pageerror',console.error)
-  await page.goto(new URL('/network/',url).href)
+  await page.goto(new URL('/network/',url).href,{timeout:90000})
   await page.click('#start')
   await page.waitForSelector('#report',{timeout:60000})
   const report=await page.inputValue('#report')

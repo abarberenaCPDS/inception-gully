@@ -1,3 +1,4 @@
+import {nametag,fillHeroes} from './lineup.js'
 import {make,tick,move,cooldown,heroes,rules,paint,clamp,points,sides,cycleTarget,lock,settle,braceThreat} from './game.js'
 import {radius} from './arena.js'
 import {render,pickTarget} from './art.js'
@@ -9,7 +10,7 @@ let mode='duo',rule='time',g,me=0,room,socket,playing=false,ended=false,wait=0,p
 let keys=new Set(),touch={x:0,y:0},pin=-1,brace=false,jump=false,tap=false,tapPin=-1,fire=false,frameTime=0,balance=0
 const tell=msg=>{$('#note').textContent=msg;$('#note').hidden=!msg}
 function send(m){if(socket?.readyState===1)socket.send(JSON.stringify(m))}
-const practice=[0,2,4,1]
+const practice=fillHeroes([0,null,null,null])
 const audio=gameAudio()
 const lineup=()=>online?(room?.members.map(m=>m?.id)??[null,null,null,null]):practice
 let seat=0,choice=0
@@ -54,91 +55,91 @@ $('#confirm').onclick=()=>{
  picker.close();setup()
 }
 const nickname=$('#nickname')
-const myName=()=>nickname.value.trim()||'You'
-if(!online){
- $('#setup').classList.add('practice')
- $('#tag').hidden=false
- $('h1').textContent='Choose your hero'
- try{nickname.value=localStorage.getItem('gully.nickname')||''}catch{}
- nickname.oninput=()=>{
-  $('#myName').textContent=myName()
-  try{localStorage.setItem('gully.nickname',nickname.value)}catch{}
- }
+const myName=()=>nametag(nickname.value)||'You'
+$('#setup').classList.add('practice')
+$('h1').textContent='Choose your hero'
+try{nickname.value=localStorage.getItem('gully.nickname')||''}catch{}
+function requireName(){
+ const value=nametag(nickname.value)
+ nickname.setCustomValidity(value?'':'Enter a nametag before playing.')
+ if(!nickname.reportValidity())return false
+ nickname.value=value
+ try{localStorage.setItem('gully.nickname',value)}catch{}
+ return true
 }
-function practiceCards(deck){
+nickname.oninput=()=>{
+ nickname.setCustomValidity('')
+ if($('#myName'))$('#myName').textContent=myName()
+}
+nickname.onkeydown=e=>{if(e.key==='Enter'&&!room)$('#go').click()}
+function cards(){
+ const deck=$('#cards')
+ if(online&&!room){
+  deck.replaceChildren()
+  return
+ }
+ const ids=lineup(),order=[me,me^1,me^2,me^3]
  const duo=mode==='duo',grid=el('div','pool'),teams=el('div','teams')
  const roles=duo?['You','Partner','Rival 1','Rival 2']:['You','Rival 1','Rival 2','Rival 3']
- const color=i=>duo?(i<2?'var(--blue)':'var(--red)'):paint(mode,i)
+ const color=i=>paint(mode,order[i])
  for(const h of heroes){
-  const owner=practice.indexOf(h.id),b=el('button','portrait')
+  const owner=order.indexOf(ids.indexOf(h.id)),b=el('button','portrait')
   b.setAttribute('aria-pressed',owner===0)
   b.append(face(h.id),el('span','caption',h.name))
   if(owner>=0){
    b.style.setProperty('--side',color(owner))
    b.append(el('span','flag',owner===0?'✓ You':roles[owner]))
   }
-  b.title=owner>0?'Swap with '+roles[owner]:h.move+' · '+h.power
+  b.disabled=online&&owner>0
+  b.title=owner>0?(online?'Chosen by ':'Swap with ')+roles[owner]:h.move+' · '+h.power
   b.onclick=()=>{
+   if(online){send({t:'pick',id:h.id});return}
    if(owner>0)practice[owner]=practice[0]
    practice[0]=h.id
-   practiceCards(deck)
+   cards()
    deck.querySelector('[aria-pressed=true]').focus({preventScroll:true})
   }
   grid.append(b)
  }
- for(const [i,id] of practice.entries()){
+ for(const [i,index] of order.entries()){
+  const id=ids[index],member=room?.members[index]
   if(i===0||i===(duo?2:1)){
-   const label=el('h2','groupName',duo?(i?'Opponents · Blaze':'Your team · Tide'):(i?'Opponents':'Your player'))
-   label.style.color=i?'var(--red)':'var(--blue)'
+   const label=el('h2','groupName',duo?(i?'Opponents · ':'Your team · ')+sides[index>>1]:(i?'Opponents':'Your player'))
+   label.style.color=color(i)
    teams.append(label)
   }
-  const b=el('button','slot'),text=el('span','slotText'),who=el('strong','',i?roles[i]:myName())
+  const b=el('button','slot'),text=el('span','slotText'),who=el('strong','',online?member?.name||'Open seat':i?roles[i]:myName())
   if(i===0)who.id='myName'
   b.style.setProperty('--side',color(i))
-  text.append(who,el('span','',heroes[id].name))
-  b.append(face(id),text,el('span','kind',i?'Bot':'You'),el('span','edit','›'))
+  text.append(who,el('span','',heroes[id]?.name||'Waiting'))
+  b.disabled=online&&i!==0
+  if(id!=null)b.append(face(id))
+  else b.append(el('span','facePlaceholder'))
+  b.append(text,el('span','kind',online?(!i?'You':!member?'':index===0?'Host':member.ready?'Ready':'Picking'):i?'Bot':'You'))
+  if(!b.disabled)b.append(el('span','edit','›'))
   b.onclick=()=>selectHero(i,roles[i])
   teams.append(b)
  }
- const left=el('div','selection'),detail=el('div','detail'),h=heroes[practice[0]]
+ const left=el('div','selection'),detail=el('div','detail'),h=heroes[ids[me]]
  detail.setAttribute('aria-live','polite')
  const info=el('button','','Hero info')
- info.onclick=()=>selectHero(0,'You')
+ info.onclick=()=>selectHero(me,'You')
  detail.append(el('strong','',h.move),el('span','',h.power),info)
+ if(!online){
+  const shuffle=el('button','','Shuffle bots')
+  shuffle.id='shuffle'
+  shuffle.onclick=()=>{
+   const previous=practice.join()
+   const next=fillHeroes([practice[0],null,null,null])
+   if(next.join()===previous)next.push(next.splice(1,1)[0])
+   practice.splice(0,4,...next)
+   cards()
+   $('#shuffle').focus({preventScroll:true})
+  }
+  teams.append(shuffle)
+ }
  left.append(grid,detail)
  deck.replaceChildren(left,teams)
-}
-function cards(){
- const ids=lineup(),deck=$('#cards'),duo=mode==='duo'
- if(!online)return practiceCards(deck)
- deck.replaceChildren()
- const order=duo?[me,me^1,me^2,me^3]:[me,...ids.map((_,i)=>i).filter(i=>i!==me)]
- for(const [n,i] of order.entries()){
-  const id=ids[i],role=n===0?'You':duo&&n===1?'Partner':'Rival '+(duo?n-1:n)
-  const color=duo?(i<2?'var(--blue)':'var(--red)'):paint(mode,i)
-  if(duo&&n%2===0){
-   const heading=el('div',n?'team rivals':'team',(n?'Opponents':'Your team')+' · '+sides[i>>1])
-   heading.style.setProperty('--side',color);deck.append(heading)
-  }
-  const b=el('button','seat')
-  b.dataset.seat=i;b.style.setProperty('--side',color)
-  b.disabled=online&&(!room||me!==i||!socket||socket.readyState!==1)
-  b.append(el('span','role',role))
-  if(id==null){
-   b.classList.add('open')
-   b.append(el('span','move','Awaiting player'),el('span','hero-name','Open'))
-  }else{
-   const h=heroes[id]
-   b.append(face(id),el('span','move',h.move),el('span','hero-name',h.name))
-   if(online){
-    const ready=room.members[i].ready
-    b.append(el('span',ready?'state ready':'state',!i?'Host':ready?'Ready':'Picking'))
-   }
-   if(!b.disabled)b.append(el('span','arrow'))
-   b.onclick=()=>selectHero(i,role)
-  }
-  deck.append(b)
- }
 }
 function setup(){
  for(const b of document.querySelectorAll('.seg button')){
@@ -151,6 +152,9 @@ function setup(){
  if(!room)return
  const host=me===0
  $('#lobby').hidden=!host
+ $('#qr').hidden=room.local
+ $('#qr').disabled=!room.invite
+ $('#closeRoom').hidden=!room.expires
  $('#rotate').hidden=mode!=='duo';$('#rotate').disabled=room.members.includes(null)
  $('#invite').hidden=true;$('#copy').textContent=room.invite?(room.local?'Copy local test link':'Copy team invite'):'Waiting for tunnel…'
  $('#copy').disabled=!room.invite
@@ -165,6 +169,8 @@ for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{
  else{mode=m;rule=r;setup()}
 }
 $('#rotate').onclick=()=>send({t:'options',mode,rule,rotate:true})
+$('#qr').onclick=()=>send({t:'qr'})
+$('#closeRoom').onclick=()=>{if(confirm('Close this room for everyone?'))send({t:'close'})}
 $('#copy').onclick=async()=>{
  const n=$('#invite');n.hidden=false
  try{await navigator.clipboard.writeText(room.invite);n.textContent=room.local?'Copied. Works on this computer only.':'Copied. Anyone with this link can take an open seat.'}
@@ -199,7 +205,12 @@ $('#help').onclick=()=>guide.showModal()
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
 $('#leave').onclick=$('#reset').onclick=back
 $('#replay').onclick=()=>{if(paused){paused=false;$('.message').hidden=true;frameTime=performance.now()}else begin()}
-$('#go').onclick=()=>online?send({t:me===0?'start':'ready'}):begin()
+$('#go').onclick=()=>{
+ if(!requireName())return
+ if(!online)begin()
+ else if(!room)connect()
+ else send({t:me===0?'start':'ready'})
+}
 function end(){
  if(ended)return
  audio.play(g.winner===-1?'draw':g.winner===g.p[me].team?'win':'loss')
@@ -277,10 +288,8 @@ function createHud(){
  $('#left').replaceChildren();$('#right').replaceChildren()
  panels=g.p.map(p=>{
   const item=el('div','panel'),info=el('div','info'),label=el('div','player',heroes[p.id].name)
-  if(!online&&p.i===me&&nickname.value.trim()){
-   label.textContent=myName()
-   label.title=myName()+' · '+heroes[p.id].name
-  }
+  label.textContent=room?.members[p.i]?.name||(p.i===me?myName():heroes[p.id].name)
+  label.title=label.textContent+' · '+heroes[p.id].name
   const stats=el('div','stats'),score=el('span','score'),strain=el('strong','strain'),bars=el('div','bars')
   item.style.setProperty('--team',paint(g.mode,p.i))
   stats.append(strain,score);info.append(label,stats,bars)
@@ -370,27 +379,39 @@ function draw(t){
  render(court,online?predicted(t):g,me,pin)
 
 }
-if(online){
- $('#go').disabled=true;tell('Joining the room…')
+function connect(){
+ $('#go').disabled=true;nickname.disabled=true;tell('Joining the room…')
  socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/game')
- socket.onopen=()=>send({t:'join',key:location.hash.split('=')[1]})
+ socket.onopen=()=>send({t:'join',key:location.hash.split('=')[1],asHost:location.hash.startsWith('#host='),name:myName()})
  socket.onmessage=e=>{
   const m=JSON.parse(e.data)
+  if(m.t==='qr'){
+   $('#code').src=m.src
+   $('#expiry').textContent=room.expires?'Room closes at '+new Date(room.expires).toLocaleTimeString():'Keep this invitation private.'
+   $('#qrDialog').showModal()
+  }
   if(m.t==='lobby'){
+    tell('')
     if(room)audio.lobby(room,m)
     if(playing)view(false)
     if(picker.open&&me!==m.i)picker.close()
-    room=m;me=m.i;mode=m.mode;rule=m.rule;tell(m.message);setup()
+    $('h1').textContent='Choose your hero';room=m;me=m.i;mode=m.mode;rule=m.rule;tell(m.message);setup()
   }
   if(m.t==='start'){history=[];ack=since=0;g=m.g;wait=2500;view(true);frameTime=performance.now()}
   if(m.t==='pong')$('#latency').textContent=''+Math.max(0,Math.round(performance.now()-m.at))+' ms'
   if(m.t==='frame'){g=m.g;audio.sync(g,me);wait=m.wait;ack=m.ack;since=m.since}
  }
  socket.onclose=e=>{
-  view(false);$('#go').disabled=true;$('#goLabel').textContent='Offline';cards()
+  room=null;view(false);nickname.disabled=false;$('#lobby').hidden=true;$('#qrDialog').close()
+  $('#go').disabled=false;$('#goLabel').textContent='Retry';setup()
   tell((e.reason||'Room disconnected.')+' Reload to rejoin, or ')
-  const a=document.createElement('a');a.href='/';a.textContent='start practice';$('#note').append(a)
+  const a=document.createElement('a');a.href=location.pathname.startsWith('/room/')?'/gully-storm/':'/';a.textContent='start practice';$('#note').append(a)
  }
+}
+if(online){
+ $('#badge').textContent='Private room'
+ $('h1').textContent='Enter your nametag'
+ $('#goLabel').textContent=location.hash.startsWith('#host=')?'Open room':'Join room'
 }
 setup()
 document.fonts.ready.then(()=>{if(!playing)setup()})

@@ -1,0 +1,19 @@
+name: Authorize arcade host
+run-name: 'Host ${{ inputs.fingerprint }}'
+on:
+  workflow_dispatch:
+    inputs:
+      fingerprint:
+        description: Public challenge from npm run host
+        required: true
+        type: string
+permissions: {}
+jobs:
+  confirm:
+    if: github.actor_id == '43246964' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate fingerprint
+        env:
+          FINGERPRINT: ${{ inputs.fingerprint }}
+        run: '[[ "$FINGERPRINT" =~ ^[0-9a-f]{64}$ ]]'

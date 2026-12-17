@@ -25,11 +25,13 @@ Open **Sound** on the lineup to adjust volume, test Brace or mute all effects. *
 | --- | --- | --- |
 | Public practice | You and three bots | Open the game link above on a phone or computer. |
 | Offline practice | You and three bots | Open [Gully Storm.html](Gully%20Storm.html) from your local copy. No installation required. |
-| Private multiplayer | One host and three guests | Run `npm start` for a local rehearsal or follow the [remote hosting guide](START%20HERE.md#host-the-four-person-session). |
+| Private multiplayer | One host and three guests | The owner runs `npm run host` and shares the guest link or QR code. |
 
 ## :busts_in_silhouette: Choose your lineup
 
-Enter a nametag and select a portrait in practice. Picking a bot’s hero swaps your two heroes. Use the team list to change any seat or open **Hero info** for the move, weakness and counter. In a room, choose your own hero and ready up. The host sets the formation and win condition.
+Run **npm run host** with the owner’s GitHub CLI login. Open the private host link within ten minutes. Use **Copy team invite** or show the QR code to teammates. Anyone with that invitation can claim a seat. Close the room when finished. Rooms expire after 90 minutes and reset on deployment.
+
+Enter a required nametag of up to 16 characters. Each human needs a distinct name. Select a portrait in practice. Your partner and opponents start with random heroes. **Shuffle bots** keeps your hero. Picking a bot’s hero swaps your two heroes. Use the team list to change any seat or open **Hero info** for the move, weakness and counter. In a room, choose your own hero and ready up. The host sets the formation and win condition.
 
 ![Practice lineup on a desktop and portrait phone](docs/previews/lineup.jpg)
 
@@ -77,7 +79,7 @@ See [Mac validation notes](LOCAL-VALIDATION.md), the [team session playbook](Pla
 ## :gear: How it works
 
 - [arena.js](public/arena.js) maps world coordinates to the screen and back. It constrains movement to a disk and each player's remaining territory. Flick's carrom disc reflects off the curved rim.
-- [game.js](public/game.js) runs the same 60 Hz movement, bots, powers and scoring in offline practice and on the multiplayer server. Tune `attacks` for individual powers, `rules` for Brace, strain and recovery, and `groundStep` in arena.js for territory. [server.js](server.js) validates inputs and owns room and match state. Clients predict their own motion between server updates.
+- [game.js](public/game.js) runs the same 60 Hz movement, bots, powers and scoring in offline practice and on the multiplayer server. Tune `attacks` for individual powers, `rules` for Brace, strain and recovery, and `groundStep` in arena.js for territory. [engine.js](room/engine.js) validates inputs and owns room and match state. Clients predict their own motion between server updates.
 - [client.js](public/client.js) connects input, the lineup, room controls and the scoreboard. [art.js](public/art.js) caches stonework and animated character frames and draws the arena, powers and hit effects.
 - [bundle.js](bundle.js) embeds the scripts, fonts and three WebP images in the offline HTML. The checked-in images are ready to use. To regenerate the art from the project root with an existing `@napi-rs/canvas` installation (tested with 0.1.100), run `node tools/art/valley.cjs` followed by `node tools/art/portraits.cjs`. Rebuild the HTML and restart the server after edits.
 

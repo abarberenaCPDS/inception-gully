@@ -1,4 +1,6 @@
 **
+!room/
+!room/*.js
 !network/
 !network/*.js
 !network/index.html

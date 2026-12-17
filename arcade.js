@@ -3,6 +3,8 @@ import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {attachProbe} from './network/probe.js'
+import {attachRoom} from './room/engine.js'
+import {authorizer} from './room/auth.js'
 
 const read=path=>readFileSync(new URL(path,import.meta.url))
 const version=JSON.parse(read('package.json')).version
@@ -25,7 +27,13 @@ const routes=new Map([
   ['/healthz',['application/json',Buffer.from(JSON.stringify({version,revision:process.env.REVISION||'local'}))]]
 ])
 
-export function arcade(){
+routes.set('/room/',['text/html; charset=utf-8',Buffer.from(read('public/index.html').toString().replaceAll('{{version}}',version))])
+for(const name of ['lineup.js','game.js','arena.js','client.js','art.js','audio.js','style.css','valley.webp','lineup.webp','clouds.webp','Barlow-Medium.ttf','Barlow-Bold.ttf','BarlowCondensed-ExtraBoldItalic.ttf']){
+  const type={js:'text/javascript',css:'text/css',webp:'image/webp',ttf:'font/ttf'}[name.split('.').pop()]
+  routes.set('/room/'+name,[type,read('public/'+name)])
+}
+
+export function arcade({authorize=authorizer()}={}){
   const server=createServer((req,res)=>{
     const path=req.url.split('?')[0]
     res.setHeader('X-Content-Type-Options','nosniff')
@@ -36,7 +44,7 @@ export function arcade(){
       return
     }
     if(probeOnly&&path!=='/healthz'){res.writeHead(404).end();return}
-    if(path==='/gully-storm'||path==='/sfx'||path==='/network'){
+    if(path==='/gully-storm'||path==='/sfx'||path==='/network'||path==='/room'){
       res.writeHead(308,{Location:path+'/'}).end()
       return
     }
@@ -46,7 +54,8 @@ export function arcade(){
     res.end(file[1])
   })
   attachProbe(server,(process.env.PROBE_ORIGINS||'').split(',').filter(Boolean))
-  server.on('upgrade',(req,socket)=>{if(req.url!=='/probe')socket.destroy()})
+  if(!probeOnly)attachRoom(server,{authorize})
+  server.on('upgrade',(req,socket)=>{if(req.url!=='/probe'&&(probeOnly||req.url!=='/game'))socket.destroy()})
   return server
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

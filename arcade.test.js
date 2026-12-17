@@ -7,6 +7,19 @@ import {readFileSync} from 'node:fs'
 import './sfx/synth.js'
 import {summarize} from './network/stats.js'
 import WebSocket from 'ws'
+import {eligible,owner,fingerprint} from './room/auth.js'
+
+test('only a recent successful owner dispatch can open a room',()=>{
+  const key='a'.repeat(64),now=Date.now()
+  const run={actor:{id:owner},head_repository:{id:1499755013},head_branch:'main',event:'workflow_dispatch',
+    display_title:'Host '+fingerprint(key),conclusion:'success',created_at:new Date(now).toISOString()}
+  assert.ok(eligible(run,key,now))
+  assert.ok(!eligible(run,key,now+600000))
+  assert.ok(!eligible(run,fingerprint(key),now))
+  for(const change of [{actor:{id:1}},{head_repository:null},{head_branch:'other'},{event:'push'},{conclusion:'skipped'}]){
+    assert.ok(!eligible({...run,...change},key,now))
+  }
+})
 
 test('network report shows late and missing probes without claiming zero latency',()=>{
   assert.deepEqual(summarize([20,40,30,90],5),{median:30,p95:90,jitter:30,unanswered:1,sent:5})
@@ -26,7 +39,7 @@ test('same-origin diagnostics echo numbered probes and reject other messages',as
   assert.equal((await once(ws,'close'))[0],1008)
 })
 
-test('public arcade serves practice without publishing private room endpoints',async t=>{
+test('public arcade serves practice without publishing server files',async t=>{
   const server=arcade().listen(0,'127.0.0.1')
   await once(server,'listening')
   t.after(()=>server.close())
