@@ -3,7 +3,7 @@ import test from 'node:test'
 import {soundEvents} from './public/audio.js'
 import {nametag,fillHeroes} from './public/lineup.js'
 import assert from 'node:assert/strict'
-import {tick,make,heroes,rules,points,cycleTarget,lock,move,attacks,braceThreat} from './public/game.js'
+import {smoothFrame,tick,make,heroes,rules,points,cycleTarget,lock,move,attacks,braceThreat} from './public/game.js'
 
 const idle=()=>[{},{},{},{}]
 test('names must be visible and randomized seats preserve human choices',()=>{
@@ -11,6 +11,30 @@ test('names must be visible and randomized seats preserve human choices',()=>{
   assert.equal(nametag('  ரவி  '),'ரவி')
   assert.deepEqual(fillHeroes([5,null,0,null],()=>0),[5,1,0,2])
   assert.deepEqual(fillHeroes([5,null,0,null],()=>.99),[5,7,0,6])
+})
+test('remote frames blend walking and shots without delaying local movement, dashes or damage',()=>{
+ const a=make(),b=make()
+ b.time=.05
+ for(const p of b.p)p.x+=6
+ b.p[2].dash=2
+ b.p[3].push={t:.1}
+ a.shots=[{key:1,x:0,y:1,age:.1}]
+ b.shots=[{key:1,x:20,y:3,age:.15}]
+ const copy=structuredClone(b),v=smoothFrame(a,b,0,.025)
+ assert.ok(Math.abs(v.p[1].x-a.p[1].x-3)<1e-8)
+ assert.equal(v.shots[0].x,10)
+ for(const i of [0,2,3])assert.equal(v.p[i].x,b.p[i].x)
+ assert.deepEqual(b,copy)
+ assert.equal(smoothFrame(a,b,0,.1),b)
+})
+test('network Brace hint compensates for a measured round trip with a fixed upper bound',()=>{
+ const g=make(),p=g.p[0]
+ const s={target:0,id:0,r:14,x:p.x+105,y:p.y,spd:100,age:0}
+ g.shots.push(s)
+ assert.equal(braceThreat(g,p),false)
+ assert.equal(braceThreat(g,p,.21),true)
+ s.x+=25
+ assert.equal(braceThreat(g,p,5),false)
 })
 test('confirmed sound events distinguish local Brace, distant dash and the final seconds',()=>{
   const g=make(),before=structuredClone(g)

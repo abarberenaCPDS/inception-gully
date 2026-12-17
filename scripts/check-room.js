@@ -22,6 +22,22 @@ let host
 async function join(link,name,width=1280,height=800){
   const context=await browser.newContext({viewport:{width,height},hasTouch:width<1000})
   const page=await context.newPage()
+  if(process.argv.includes('--jitter')&&width===390){
+    await page.routeWebSocket('**/game',socket=>{
+      const upstream=socket.connectToServer()
+      // Simulate an ordered path with 200–260 ms round trips and variable delays.
+      function pipe(source,target){
+        let last=0,n=0
+        source.onMessage(message=>{
+          const now=performance.now()
+          last=Math.max(last,now+100+(n++*13%31))
+          setTimeout(()=>target.send(message),last-now)
+        })
+      }
+      pipe(socket,upstream)
+      pipe(upstream,socket)
+    })
+  }
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto(link,{timeout:90000}).catch(()=>{throw Error('Room navigation failed')})
   await page.fill('#nickname',name)
@@ -61,6 +77,14 @@ try{
   await Promise.all(pages.map(p=>p.waitForSelector('#court',{state:'visible'})))
   await host.keyboard.press('x')
   await Promise.all(pages.map(p=>p.waitForFunction(()=>/^1:2[0-9]$/.test(document.querySelector('#timer').textContent))))
+  if(process.argv.includes('--jitter')){
+    await guest.waitForFunction(()=>parseInt(document.querySelector('#latency').textContent)>=180)
+    await guest.keyboard.down('ArrowUp')
+    await guest.keyboard.press('c')
+    await guest.waitForSelector('#brace.active')
+    await guest.keyboard.up('ArrowUp')
+    console.log('Simulated delayed movement and server-confirmed Brace passed')
+  }
   const lists=await Promise.all(pages.map(p=>p.locator('.player').allTextContents()))
   for(const list of lists)assert.deepEqual(list,lists[0])
   await guest.reload()

@@ -1,5 +1,5 @@
 import {nametag,fillHeroes} from './lineup.js'
-import {make,tick,move,cooldown,heroes,rules,paint,clamp,points,sides,cycleTarget,lock,settle,braceThreat} from './game.js'
+import {smoothFrame,make,tick,move,cooldown,heroes,rules,paint,clamp,points,sides,cycleTarget,lock,settle,braceThreat} from './game.js'
 import {radius} from './arena.js'
 import {render,pickTarget} from './art.js'
 import {gameAudio} from './audio.js'
@@ -335,7 +335,7 @@ function hud(){
  const message=wait>0?'Ready · '+Math.ceil(wait/1000):event||(g.time<.72?'Play!':g.p[me].out<0?'Out · Watching':'')
  $('#out').hidden=!message;setText($('#out'),message)
  const p=g.p[me]
- $('#brace').classList.toggle('incoming',braceThreat(g,p))
+ $('#brace').classList.toggle('incoming',braceThreat(g,p,g.roundTrip))
  $('#brace').classList.toggle('active',p.brace>0)
  $('#brace').style.setProperty('--cd',p.braceCd/rules.braceCooldown*100+'%')
  $('#dash').style.setProperty('--cd',p.dash/rules.dashCooldown*100+'%')
@@ -343,13 +343,13 @@ function hud(){
  setText($('#markName'),pin<0?'':'Targeting '+heroes[g.p[pin].id].name)
 }
 let prevSend=0,lastPayload='',history=[],serial=0,ack=0,since=0,pingTime=0
+let previousFrame,receivedAt=0,roundTrip=0
 function predicted(t){
  const p=g.p[me]
  if(wait>0||p.out||g.winner!==null)return g
  const copy={...p}
  // Reapply only movement the latest snapshot has not accounted for.
- const index=history.findIndex(h=>h.seq===ack)
- if(index>0)history.splice(0,index)
+ while(history.length&&history[0].seq<ack)history.shift()
  for(let i=0;i<history.length;i++){
    const h=history[i]
    const duration=Math.max(0,((history[i+1]?.at??t)-h.at)/1000-(ack===h.seq?since:0))
@@ -371,7 +371,7 @@ function draw(t){
  if(online){
    refreshTarget()
    const m={t:'input',...input()},v=JSON.stringify(m)
-   if(t-prevSend>=80||v!==lastPayload||m.dash||m.tap||m.brace){
+   if(t-prevSend>=80||(v!==lastPayload&&t-prevSend>=16)||m.dash||m.tap||m.brace){
      m.seq=++serial;send(m);prevSend=t;lastPayload=v
      if(!wait){history.push({...m,at:t});if(history.length>30)history.shift()}
    }
@@ -384,7 +384,7 @@ function draw(t){
  }
  if(!online)refreshTarget()
  hud()
- render(court,online?predicted(t):g,me,pin)
+ render(court,online?smoothFrame(previousFrame,predicted(t),me,(t-receivedAt)/1000):g,me,pin)
 
 }
 let resume='',reconnectUntil=0,retries=0,retryTimer
@@ -419,10 +419,18 @@ function connect(){
   }
   if(m.t==='start'){
     room={...room,...m};me=m.i;mode=m.mode;rule=m.rule
-    history=[];ack=since=0;g=m.g;wait=m.wait;view(true);frameTime=performance.now()
+    previousFrame=null;roundTrip=pingTime=0;history=[];ack=since=0;g=m.g;wait=m.wait;view(true);frameTime=performance.now()
   }
-  if(m.t==='pong')$('#latency').textContent=''+Math.max(0,Math.round(performance.now()-m.at))+' ms'
-  if(m.t==='frame'){g=m.g;audio.sync(g,me);wait=m.wait;ack=m.ack;since=m.since}
+  if(m.t==='pong'){
+    const ms=Math.max(0,performance.now()-m.at)
+    roundTrip=roundTrip?.75*roundTrip+.25*ms/1000:ms/1000
+    $('#latency').textContent=Math.round(ms)+' ms'
+  }
+  if(m.t==='frame'){
+    previousFrame=g;receivedAt=performance.now()
+    g=m.g;g.roundTrip=roundTrip
+    audio.sync(g,me);wait=m.wait;ack=m.ack;since=m.since
+  }
  }
  socket.onclose=e=>{
   if(playing&&!reconnectUntil)reconnectUntil=Date.now()+58000

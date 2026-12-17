@@ -328,7 +328,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
 </style></head>
 <body>
 <main id="setup">
-<header><div class="wrap"><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#e9bd70"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#fff5d7" stroke="#18151a" stroke-width="3"/></svg>GULLY <span>STORM</span></div><div class="status"><div id="badge">Practice · 3 bots</div><small class="semver">v1.7.0</small></div></div></header>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#e9bd70"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#fff5d7" stroke="#18151a" stroke-width="3"/></svg>GULLY <span>STORM</span></div><div class="status"><div id="badge">Practice · 3 bots</div><small class="semver">v1.8.0</small></div></div></header>
 <section class="banner"><div class="wrap"><div class="eyebrow">Monsoon Heights</div><h1>Choose your lineup</h1><p id="objective"></p></div></section>
 <div class="wrap deck">
  <section class="options" aria-label="Match settings">
@@ -360,7 +360,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
    <button class="key" id="fire" aria-label="Attack" aria-keyshortcuts="X"><svg viewBox="0 0 40 40"><path d="M19 1H35L23 16H33L6 39 16 23H6Z"/></svg>Attack<small>X</small></button>
   </div>
  </div>
- <div class="bottom"><button id="leave">Exit</button><small class="semver">v1.7.0</small><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
+ <div class="bottom"><button id="leave">Exit</button><small class="semver">v1.8.0</small><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
  <div class="message" hidden><section><h2 id="headline"></h2><p id="summary"></p><button id="replay" class="action">Rematch</button><button id="reset">Change lineup</button></section></div>
 </section>
 <dialog id="qrDialog" aria-labelledby="qrTitle">
@@ -717,10 +717,30 @@ function cycleTarget(g,p,pin=-1){
   return rivals[(rivals.indexOf(current)+1)%rivals.length].i
 }
 // Local timing hint only. A banked disc can hit only on its return leg.
-function braceThreat(g,p){
+function braceThreat(g,p,roundTrip=0){
   if(p.out||p.push||p.guard||p.braceCd||g.winner!==null)return false
   return g.shots.some(s=>s.target===p.i&&(s.id!==3||s.bank)&&
-    Math.max(0,-s.age)+Math.max(0,distance(p,s)-s.r-26)/s.spd<=rules.brace-.1)
+    Math.max(0,-s.age)+Math.max(0,distance(p,s)-s.r-26)/s.spd<=rules.brace-.1+clamp(roundTrip,0,.28))
+}
+// Blend one snapshot interval for remote walkers. Never delay a dash, hit or respawn.
+function smoothFrame(previous,current,me,elapsed){
+  const gap=current.time-(previous?.time??current.time)
+  if(gap<=0||gap>.125||elapsed>=gap)return current
+  const mix=clamp(elapsed/gap,0,1)
+  const blend=(a,b)=>({...b,x:a.x+(b.x-a.x)*mix,y:a.y+(b.y-a.y)*mix})
+  const p=current.p.map((b,i)=>{
+    const a=previous.p[i]
+    if(i===me||a.out||b.out||a.push||b.push||a.dash<b.dash||distance(a,b)>rules.speed*gap*2)return b
+    const q=blend(a,b)
+    constrain(current.mode,q,current.court)
+    return q
+  })
+  const shots=current.shots.map(b=>{
+    const a=previous.shots.find(s=>s.key===b.key)
+    if(!a||a.age<0||a.bank!==b.bank)return b
+    return blend(a,b)
+  })
+  return {...current,p,shots}
 }
 function bot(g,p) {
   const t=g.time+p.i*3.123,lo=margin+half(p.i)*g.court.u
@@ -755,7 +775,7 @@ function attack(g,p,q){
   const fan=id===2?[-.32,0,.32]:id===5?[0,0]:[0]
   fan.forEach((extra,k)=>{
     const arc=id===1?(p.i%2?-.58:.58):extra
-    g.shots.push({x:p.x,y:p.y,o:p.i,team:p.team,id,target:q.i,age:-(stats.wind+(id===5?k*.29:0)),a:theta+arc,
+    g.shots.push({key:g.time+':'+p.i+':'+k,x:p.x,y:p.y,o:p.i,team:p.team,id,target:q.i,age:-(stats.wind+(id===5?k*.29:0)),a:theta+arc,
       arc,range:distance(p,q),spd:stats.speed,r:[17,18,10,17,17,11,13,10][id],bank:false})
   })
 }
@@ -1346,7 +1366,7 @@ function aim(g,me,pin){
  }
  const {x,y}=groundPoint(p)
  c.save();c.translate(x,y)
- const ready=braceThreat(g,p)
+ const ready=braceThreat(g,p,g.roundTrip)
  box(-37,27,74,33,ready?'#83ffe2':'#151627',5)
  fill('M-9 29L0 19L9 29Z',ink)
  txt('YOU',0,52,27,ready?ink:pale)
@@ -1937,7 +1957,7 @@ function hud(){
  const message=wait>0?'Ready · '+Math.ceil(wait/1000):event||(g.time<.72?'Play!':g.p[me].out<0?'Out · Watching':'')
  $('#out').hidden=!message;setText($('#out'),message)
  const p=g.p[me]
- $('#brace').classList.toggle('incoming',braceThreat(g,p))
+ $('#brace').classList.toggle('incoming',braceThreat(g,p,g.roundTrip))
  $('#brace').classList.toggle('active',p.brace>0)
  $('#brace').style.setProperty('--cd',p.braceCd/rules.braceCooldown*100+'%')
  $('#dash').style.setProperty('--cd',p.dash/rules.dashCooldown*100+'%')
@@ -1945,13 +1965,13 @@ function hud(){
  setText($('#markName'),pin<0?'':'Targeting '+heroes[g.p[pin].id].name)
 }
 let prevSend=0,lastPayload='',history=[],serial=0,ack=0,since=0,pingTime=0
+let previousFrame,receivedAt=0,roundTrip=0
 function predicted(t){
  const p=g.p[me]
  if(wait>0||p.out||g.winner!==null)return g
  const copy={...p}
  // Reapply only movement the latest snapshot has not accounted for.
- const index=history.findIndex(h=>h.seq===ack)
- if(index>0)history.splice(0,index)
+ while(history.length&&history[0].seq<ack)history.shift()
  for(let i=0;i<history.length;i++){
    const h=history[i]
    const duration=Math.max(0,((history[i+1]?.at??t)-h.at)/1000-(ack===h.seq?since:0))
@@ -1973,7 +1993,7 @@ function draw(t){
  if(online){
    refreshTarget()
    const m={t:'input',...input()},v=JSON.stringify(m)
-   if(t-prevSend>=80||v!==lastPayload||m.dash||m.tap||m.brace){
+   if(t-prevSend>=80||(v!==lastPayload&&t-prevSend>=16)||m.dash||m.tap||m.brace){
      m.seq=++serial;send(m);prevSend=t;lastPayload=v
      if(!wait){history.push({...m,at:t});if(history.length>30)history.shift()}
    }
@@ -1986,7 +2006,7 @@ function draw(t){
  }
  if(!online)refreshTarget()
  hud()
- render(court,online?predicted(t):g,me,pin)
+ render(court,online?smoothFrame(previousFrame,predicted(t),me,(t-receivedAt)/1000):g,me,pin)
 
 }
 let resume='',reconnectUntil=0,retries=0,retryTimer
@@ -2021,10 +2041,18 @@ function connect(){
   }
   if(m.t==='start'){
     room={...room,...m};me=m.i;mode=m.mode;rule=m.rule
-    history=[];ack=since=0;g=m.g;wait=m.wait;view(true);frameTime=performance.now()
+    previousFrame=null;roundTrip=pingTime=0;history=[];ack=since=0;g=m.g;wait=m.wait;view(true);frameTime=performance.now()
   }
-  if(m.t==='pong')$('#latency').textContent=''+Math.max(0,Math.round(performance.now()-m.at))+' ms'
-  if(m.t==='frame'){g=m.g;audio.sync(g,me);wait=m.wait;ack=m.ack;since=m.since}
+  if(m.t==='pong'){
+    const ms=Math.max(0,performance.now()-m.at)
+    roundTrip=roundTrip?.75*roundTrip+.25*ms/1000:ms/1000
+    $('#latency').textContent=Math.round(ms)+' ms'
+  }
+  if(m.t==='frame'){
+    previousFrame=g;receivedAt=performance.now()
+    g=m.g;g.roundTrip=roundTrip
+    audio.sync(g,me);wait=m.wait;ack=m.ack;since=m.since
+  }
  }
  socket.onclose=e=>{
   if(playing&&!reconnectUntil)reconnectUntil=Date.now()+58000

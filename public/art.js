@@ -436,7 +436,7 @@ function aim(g,me,pin){
  }
  const {x,y}=groundPoint(p)
  c.save();c.translate(x,y)
- const ready=braceThreat(g,p)
+ const ready=braceThreat(g,p,g.roundTrip)
  box(-37,27,74,33,ready?'#83ffe2':'#151627',5)
  fill('M-9 29L0 19L9 29Z',ink)
  txt('YOU',0,52,27,ready?ink:pale)

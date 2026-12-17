@@ -34,10 +34,30 @@ export function cycleTarget(g,p,pin=-1){
   return rivals[(rivals.indexOf(current)+1)%rivals.length].i
 }
 // Local timing hint only. A banked disc can hit only on its return leg.
-export function braceThreat(g,p){
+export function braceThreat(g,p,roundTrip=0){
   if(p.out||p.push||p.guard||p.braceCd||g.winner!==null)return false
   return g.shots.some(s=>s.target===p.i&&(s.id!==3||s.bank)&&
-    Math.max(0,-s.age)+Math.max(0,distance(p,s)-s.r-26)/s.spd<=rules.brace-.1)
+    Math.max(0,-s.age)+Math.max(0,distance(p,s)-s.r-26)/s.spd<=rules.brace-.1+clamp(roundTrip,0,.28))
+}
+// Blend one snapshot interval for remote walkers. Never delay a dash, hit or respawn.
+export function smoothFrame(previous,current,me,elapsed){
+  const gap=current.time-(previous?.time??current.time)
+  if(gap<=0||gap>.125||elapsed>=gap)return current
+  const mix=clamp(elapsed/gap,0,1)
+  const blend=(a,b)=>({...b,x:a.x+(b.x-a.x)*mix,y:a.y+(b.y-a.y)*mix})
+  const p=current.p.map((b,i)=>{
+    const a=previous.p[i]
+    if(i===me||a.out||b.out||a.push||b.push||a.dash<b.dash||distance(a,b)>rules.speed*gap*2)return b
+    const q=blend(a,b)
+    constrain(current.mode,q,current.court)
+    return q
+  })
+  const shots=current.shots.map(b=>{
+    const a=previous.shots.find(s=>s.key===b.key)
+    if(!a||a.age<0||a.bank!==b.bank)return b
+    return blend(a,b)
+  })
+  return {...current,p,shots}
 }
 export function bot(g,p) {
   const t=g.time+p.i*3.123,lo=margin+half(p.i)*g.court.u
@@ -72,7 +92,7 @@ function attack(g,p,q){
   const fan=id===2?[-.32,0,.32]:id===5?[0,0]:[0]
   fan.forEach((extra,k)=>{
     const arc=id===1?(p.i%2?-.58:.58):extra
-    g.shots.push({x:p.x,y:p.y,o:p.i,team:p.team,id,target:q.i,age:-(stats.wind+(id===5?k*.29:0)),a:theta+arc,
+    g.shots.push({key:g.time+':'+p.i+':'+k,x:p.x,y:p.y,o:p.i,team:p.team,id,target:q.i,age:-(stats.wind+(id===5?k*.29:0)),a:theta+arc,
       arc,range:distance(p,q),spd:stats.speed,r:[17,18,10,17,17,11,13,10][id],bank:false})
   })
 }

@@ -1,33 +1,18 @@
 # Gully Storm
-## Start on your Mac
 
-1. Open the **Gully-Storm-Mac** folder in Finder. If you received a ZIP file, double-click it to extract the folder.
-2. Double-click **Gully Storm.html** for immediate offline practice. Click a lineup card to change any of the four heroes, then press **Start practice**. This file contains the artwork, game, fonts and three bots. Chrome or Safari should work. No account, packages, API key or internet connection are needed for practice.
-3. Read **Playbook.pdf** for the illustrated pitch, all eight heroes, the 45-minute team session and the future viewer design. Its illustrations and key bindings describe the original rooftop. The current controls are below. See the [updated screenshots](README.md) for Monsoon Heights.
-4. For ongoing edits, open the **Gully-Storm-Mac** folder as a local project on your Mac in Codex or your preferred editor. Game sessions send no requests to AI services. Using an AI coding assistant still consumes that assistant's allowance.
+## Start on Windows or macOS
+
+Open [practice](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/gully-storm/) or double-click **Gully Storm.html** for offline play. Enter a nametag and choose a hero. Shuffle bots randomizes your partner and rivals. The sound menu includes quiet Meeting Mode.
 
 ## Host the four-person session
 
-Only the host needs setup. The three guests use their browsers. Try a round before the call.
+1. The owner installs Node.js 24 and GitHub CLI, signs in with `gh auth login` and runs `npm ci --ignore-scripts --no-audit --no-fund` in the repository.
+2. Run `npm run host`. Open the private host link within ten minutes. Keep this link to yourself, including during screen sharing.
+3. Enter a nametag and use **Copy team invite** or **QR code** to invite one to three guests. Anyone with the guest link can take an open seat. Guests only need a browser and a unique nametag.
+4. Choose 2v2 or individual and a win condition. Rotate partners to play together or against each other. Guests select **Ready up** after settings changes. Bots fill empty seats.
+5. If disconnected during the match, reconnect in the same tab within one minute. A bot plays in the meantime. Return to the room for a rematch or select **Close room** to end the session. Rooms expire after 90 minutes and reset on deployment.
 
-**One-time tools.** Use a current Node.js LTS, with npm, and the Cloudflare Tunnel client, cloudflared. If you use [Homebrew](https://brew.sh) and need both, run `brew install node cloudflared` in Terminal. You can also get [Node.js](https://nodejs.org/en/download) and [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) directly. For a fresh clone, install the ws dependency from the lockfile. In Terminal, run `npm ci --ignore-scripts --no-audit --no-fund` in the project directory.
-
-Open Terminal. Type `cd ` with a trailing space, drag the extracted project folder from Finder into Terminal, and press Return. If you used the default Downloads folder you can also run the following.
-
-```sh
-cd ~/Downloads/Gully-Storm-Mac
-npm run share
-```
-
-- **Open the host address yourself.** Use the full local URL from the Terminal line beginning with “Open only on the host Mac”. Keep this link private.
-- **Share the Team invite** from Terminal or the **Copy team invite** button with your three teammates. Include the entire link through the end of the room key. Each guest claims a seat by opening it. If someone sees practice mode, check for the missing `#join=` suffix.
-- **Pick heroes and ready up.** Everyone gets a different hero. The host selects formation and win condition. The other three click Ready up. The host clicks Start match. Rotate partners cycles through all three pairings with the host in the first seat. A rotation or settings change resets readiness.
-- **Stay connected.** Leave Terminal running and the Mac awake throughout. If a player leaves, the round returns to the lobby. Reopen the same invite and ready up again. If the host stops the process, the room disappears.
-- **End the session.** Press Control-C in the Terminal window. A later launch gets a new link.
-
-**Access and cost.** Sharing uses a temporary [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) for development. It requires no Cloudflare account or purchased domain. No paid hosting or AI service is wired into the game. This uses the host's internet connection and computer. The temporary URL makes this game service publicly reachable via Cloudflare. The random room key is required to play. Anyone with the full team invite can take an open guest seat. Share only with your group. There is no persistent storage or sign-in. Quick Tunnels offer no uptime guarantee. Check organizational rules before using a tunnel on a work device.
-
-**Local rehearsal.** Run `npm start` instead of the share command to test without a tunnel. Open the host URL once and the local invite in three other tabs on the same computer. This only serves the game on 127.0.0.1. If port 3000 is occupied, use `PORT=3300 npm run share` or `PORT=3300 npm start`. If a tunnel never connects, check that cloudflared runs and your network permits it. A pre-existing configuration in ~/.cloudflared can interfere with Quick Tunnels. Consult Cloudflare's documentation before changing existing settings. Stay in practice or share the screen if the route is unavailable.
+For local rehearsal use `npm start` and open the printed host and guest links on the same computer. Stop with Ctrl+C. The optional `npm run share` development tunnel requires cloudflared and a running host computer.
 
 ## Play
 
