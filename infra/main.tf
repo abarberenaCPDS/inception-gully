@@ -17,11 +17,16 @@ resource "azurerm_resource_group" "arcade" {
   location = var.location
 }
 resource "azurerm_container_app_environment" "arcade" {
+  workload_profile {
+    name                  = "Consumption"
+    workload_profile_type = "Consumption"
+  }
   name                = "env-abe-arcade"
   resource_group_name = azurerm_resource_group.arcade.name
   location            = azurerm_resource_group.arcade.location
 }
 resource "azurerm_container_app" "arcade" {
+  workload_profile_name        = "Consumption"
   name                         = "abe-arcade"
   resource_group_name          = azurerm_resource_group.arcade.name
   container_app_environment_id = azurerm_container_app_environment.arcade.id

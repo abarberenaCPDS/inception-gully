@@ -37,7 +37,7 @@ The plan test uses a mock provider. It does not establish region availability, a
 
 ```sh
 terraform -chdir=infra init -reconfigure -backend-config="storage_account_name=ACCOUNT"
-terraform -chdir=infra plan -out=arcade.tfplan
+terraform -chdir=infra plan "-out=arcade.tfplan"
 terraform -chdir=infra apply arcade.tfplan
 terraform -chdir=infra output github_variables
 ```
