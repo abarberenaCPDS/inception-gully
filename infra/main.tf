@@ -39,6 +39,15 @@ resource "azurerm_container_app" "arcade" {
       image  = var.image
       cpu    = 0.25
       memory = "0.5Gi"
+      dynamic "env" {
+        for_each = var.probe_image == null ? [] : [1]
+        content {
+          name = "PROBE_REGIONS"
+          value = jsonencode({
+            for k, site in azurerm_container_app.probe : local.probe_regions[k] => "wss://${site.ingress[0].fqdn}/probe"
+          })
+        }
+      }
       readiness_probe {
         transport = "HTTP"
         port      = 8080

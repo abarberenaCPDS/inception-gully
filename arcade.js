@@ -2,10 +2,18 @@
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
+import {attachProbe} from './network/probe.js'
 
 const read=path=>readFileSync(new URL(path,import.meta.url))
 const version=JSON.parse(read('package.json')).version
+const probeOnly=process.env.PROBE_ONLY==='1'
+const regions=JSON.parse(process.env.PROBE_REGIONS||'{}')
 const routes=new Map([
+  ['/network/', ['text/html; charset=utf-8',read('network/index.html')]],
+  ...['check','stats'].map(name=>['/network/'+name+'.js',['text/javascript',read('network/'+name+'.js')]]),
+  ['/network/regions.json',['application/json',Buffer.from(JSON.stringify({
+    [process.env.ARCADE_REGION||(process.env.CONTAINER_APP_NAME?'West US 2':'Local server')]:'',...regions
+  }))]],
   ['/sfx/', ['text/html; charset=utf-8',read('sfx/index.html')]],
   ['/sfx/sound.css',['text/css',read('sfx/sound.css')]],
   ...['synth','sound'].map(name=>['/sfx/'+name+'.js',['text/javascript',read('sfx/'+name+'.js')]]),
@@ -18,7 +26,7 @@ const routes=new Map([
 ])
 
 export function arcade(){
-  return createServer((req,res)=>{
+  const server=createServer((req,res)=>{
     const path=req.url.split('?')[0]
     res.setHeader('X-Content-Type-Options','nosniff')
     res.setHeader('Referrer-Policy','no-referrer')
@@ -27,7 +35,8 @@ export function arcade(){
       res.writeHead(405,{Allow:'GET, HEAD'}).end()
       return
     }
-    if(path==='/gully-storm'||path==='/sfx'){
+    if(probeOnly&&path!=='/healthz'){res.writeHead(404).end();return}
+    if(path==='/gully-storm'||path==='/sfx'||path==='/network'){
       res.writeHead(308,{Location:path+'/'}).end()
       return
     }
@@ -36,6 +45,9 @@ export function arcade(){
     res.writeHead(200,{'Content-Type':file[0],'Content-Length':file[1].length})
     res.end(file[1])
   })
+  attachProbe(server,(process.env.PROBE_ORIGINS||'').split(',').filter(Boolean))
+  server.on('upgrade',(req,socket)=>{if(req.url!=='/probe')socket.destroy()})
+  return server
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const port=Number(process.env.PORT||8080)

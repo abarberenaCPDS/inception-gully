@@ -9,6 +9,7 @@ for(let attempt=0;attempt<30;attempt++){
     assert.equal(health.revision,revision)
     assert.match(await (await get('/')).text(),/Abe’s Arcade/)
     assert.match(await (await get('/sfx/')).text(),/Sound Check/)
+    assert.match(await (await get('/network/')).text(),/Connection check/)
     assert.match(await (await get('/sfx/synth.js')).text(),/stormAudio/)
     assert.match(await (await get('/gully-storm/')).text(),/Choose your lineup/)
     assert.equal((await get('/game')).status,404)

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connection check · Abe’s Arcade</title>
+<style>
+@font-face{font-family:title;src:url(/public/BarlowCondensed-ExtraBoldItalic.ttf)}
+@font-face{font-family:body;src:url(/public/Barlow-Medium.ttf)}
+*{box-sizing:border-box}
+body{color-scheme:dark;background:#13141b;color:#fff1d6;font:18px/1.4 body,system-ui;margin:0}
+main{width:min(92%,880px);margin:4vh auto}
+a,small{color:#ffbd72;text-decoration:none;letter-spacing:1.3px;font-size:14px}
+h1,h2{font:clamp(42px,7vw,80px)/1 title,Impact;margin:24px 0 12px;text-transform:uppercase}
+p{color:#cccdd7;max-width:69ch}
+button,select,textarea{font:inherit;color:inherit;background:#21232d;border:1px solid #565764;padding:10px 16px;border-radius:7px}
+button{cursor:pointer;background:#ffc477;color:#18151d;font-weight:bold}
+button:disabled{opacity:.5}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+input,progress{accent-color:#ffba6a}
+progress,textarea{width:100%;margin-top:18px}
+textarea{font:14px/1.5 monospace;height:9em}
+article{display:grid;gap:10px;grid-template-columns:repeat(4,1fr);padding:20px;background:#20212a;border-radius:10px;margin:14px 0}
+h2{font-size:26px;grid-column:1/-1;margin:0}
+b{display:block;font-size:clamp(19px,3vw,28px);color:#98ebd5}
+article span{font-size:14px;color:#ccced6}
+svg{width:100%;height:56px;grid-column:1/-1}
+@media(max-width:540px){article{grid-template-columns:repeat(2,1fr)}}
+</style>
+<main>
+<a href="/">‹ ABE’S ARCADE</a>
+<h1>Connection check</h1>
+<p>Use the device and network you’ll play on. Keep this tab visible for 20 seconds. For a fair comparison, run once before your Teams call and again during it.</p>
+<div class="controls">
+<select aria-label="Playing from" id="place"><option>Location unspecified</option><option>Irvine</option><option>Chennai</option><option>Other</option></select>
+<label><input type="checkbox" id="call"> On Teams</label>
+<button id="start">Start test</button>
+</div>
+<progress max="80" value="0"></progress>
+<p id="status" role="status">Ready to measure round trips over WebSockets.</p>
+<section id="results"></section>
+<div id="export" hidden>
+<button id="copy">Copy report</button>
+<textarea id="report" readonly aria-label="Connection report"></textarea>
+</div>
+<p>Median shows typical delay. P95 shows how slow the worst 5% of responses get. Jitter measures the average change between successive round trips. Unanswered probes can include timeouts or disconnects.</p>
+<small>Only numbered probes go to the servers. Your location label and results stay here until you share the report.</small>
+</main>
+<script type="module" src="check.js"></script>
+</html>

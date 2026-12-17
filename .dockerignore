@@ -1,4 +1,8 @@
 **
+!network/
+!network/*.js
+!network/index.html
+!package-lock.json
 !sfx/
 !sfx/*.js
 !sfx/*.css

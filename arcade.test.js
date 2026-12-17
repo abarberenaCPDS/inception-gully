@@ -5,6 +5,26 @@ import {arcade} from './arcade.js'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import './sfx/synth.js'
+import {summarize} from './network/stats.js'
+import WebSocket from 'ws'
+
+test('network report shows late and missing probes without claiming zero latency',()=>{
+  assert.deepEqual(summarize([20,40,30,90],5),{median:30,p95:90,jitter:30,unanswered:1,sent:5})
+  assert.equal(summarize([],0).median,null)
+})
+
+test('same-origin diagnostics echo numbered probes and reject other messages',async t=>{
+  const server=arcade().listen(0,'127.0.0.1')
+  await once(server,'listening')
+  const host='127.0.0.1:'+server.address().port
+  const ws=new WebSocket('ws://'+host+'/probe',{origin:'http://'+host})
+  t.after(()=>{ws.terminate();server.close()})
+  await once(ws,'open')
+  ws.send('13')
+  assert.equal(String((await once(ws,'message'))[0]),'13')
+  ws.send('invalid')
+  assert.equal((await once(ws,'close'))[0],1008)
+})
 
 test('public arcade serves practice without publishing private room endpoints',async t=>{
   const server=arcade().listen(0,'127.0.0.1')

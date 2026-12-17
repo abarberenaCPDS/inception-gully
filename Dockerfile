@@ -1,5 +1,7 @@
 FROM node:24-alpine AS build
 WORKDIR /build
+COPY package*.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY public/ public/
 COPY assets/ assets/
 COPY sfx/synth.js sfx/
@@ -8,6 +10,8 @@ RUN node bundle.js
 
 FROM node:24-alpine
 WORKDIR /app
+COPY --from=build /build/node_modules node_modules/
+COPY network/ network/
 COPY --from=build ["/build/Gully Storm.html", "./"]
 COPY arcade.js arcade.html package.json ./
 COPY sfx/ sfx/

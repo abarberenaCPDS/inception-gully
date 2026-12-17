@@ -9,6 +9,10 @@
 
 Four players compete in an elevated stone arena, in pairs or individually. Choose from eight heroes. Build up a rival’s strain, knock them over the rim and claim more of the court. Only powers cross the gold dividers.
 
+## :satellite: Check your connection
+
+Open the [connection check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/network/) on your playing device. Keep the page visible for the entire test. Copy one report before joining Teams and one with Teams audio active. Compare the highest player P95 and jitter across regions with complete results. Treat a disconnected or partial run as a reason to retest. Browser refresh rate is measured on the test page, outside a match.
+
 ## :headphones: Audition sound effects
 
 [Open Sound Check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/sfx/) or open `sfx/index.html` locally. Compare Courtyard, Arcade and Neon with **A/B/C**. Star one take per cue, then use **My picks** to copy or download your shortlist. Picks stay in this browser and do not override the game mix.
