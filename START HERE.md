@@ -2,7 +2,7 @@
 
 ## Start on Windows or macOS
 
-Open [practice](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/gully-storm/) or double-click **Gully Storm.html** for offline play. Enter a nametag and choose a hero. Shuffle bots randomizes your partner and rivals. The sound menu includes quiet Meeting Mode.
+Open [practice](https://play.abeisonai.dev/gully-storm/) or double-click **Gully Storm.html** for offline play. Enter a nametag and choose a hero. Shuffle bots randomizes your partner and rivals. The sound menu includes quiet Meeting Mode.
 
 ## Host the four-person session
 

@@ -16,7 +16,7 @@ for(let i=0;i<40;i++){
   if(!run?.conclusion)continue
   if(run.conclusion!=='success')throw Error('GitHub did not authorize this room.')
   console.log('Open privately within 10 minutes. Share only the team invitation from the lobby.')
-  console.log('https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/room/#host='+secret)
+  console.log('https://play.abeisonai.dev/room/#host='+secret)
   process.exit(0)
 }
 throw Error('GitHub did not finish in time. Try npm run host again.')

@@ -5,7 +5,7 @@
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-339933)](package.json)
 [![SemVer 2.0.0](https://img.shields.io/badge/SemVer-2.0.0-blue)](https://semver.org/)
 
-**[Play Gully Storm](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/gully-storm/)** · [Abe’s Arcade](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/) · [Release notes](https://github.com/abarberenaCPDS/inception-gully/releases/latest)
+**[Play Gully Storm](https://play.abeisonai.dev/gully-storm/)** · [Abe’s Arcade](https://play.abeisonai.dev/) · [Release notes](https://github.com/abarberenaCPDS/inception-gully/releases/latest)
 
 Four players compete in an elevated stone arena, in pairs or individually. Choose from eight heroes. Build up a rival’s strain, knock them over the rim and claim more of the court. Only powers cross the gold dividers.
 
@@ -13,11 +13,11 @@ Four players compete in an elevated stone arena, in pairs or individually. Choos
 
 **Release hold** · Stay on v1.9.0 until the team playtest. **Deferred TODO** · Collect Irvine with Teams and Chennai with Teams off and on and compare regions. Use the [team playtest checklist](docs/ROADMAP.md#team-playtest--v190).
 
-Open the [connection check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/network/) on your playing device. Keep the page visible for the entire test. Copy one report before joining Teams and one with Teams audio active. Compare the highest player P95 and jitter across regions with complete results. Treat a disconnected or partial run as a reason to retest. Browser refresh rate is measured on the test page, outside a match.
+Open the [connection check](https://play.abeisonai.dev/network/) on your playing device. Keep the page visible for the entire test. Copy one report before joining Teams and one with Teams audio active. Compare the highest player P95 and jitter across regions with complete results. Treat a disconnected or partial run as a reason to retest. Browser refresh rate is measured on the test page, outside a match.
 
 ## :headphones: Audition sound effects
 
-[Open Sound Check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/sfx/) or open `sfx/index.html` locally. Compare Courtyard, Arcade and Neon with **A/B/C**. Star one take per cue, then use **My picks** to copy or download your shortlist. Picks stay in this browser and do not override the game mix.
+[Open Sound Check](https://play.abeisonai.dev/sfx/) or open `sfx/index.html` locally. Compare Courtyard, Arcade and Neon with **A/B/C**. Star one take per cue, then use **My picks** to copy or download your shortlist. Picks stay in this browser and do not override the game mix.
 
 Open **Sound** on the lineup to adjust volume, test Brace or mute all effects. **Meeting Mode** lowers playback to 30% of the chosen volume and filters out distant attacks. Your browser remembers these preferences.
 
