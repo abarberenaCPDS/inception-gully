@@ -1,7 +1,7 @@
 {
   "name": "gully-storm",
-  "version": "1.0.0",
-  "description": "Four-player rooftop arena and offline practice",
+  "version": "1.2.0",
+  "description": "Four-player monsoon arena and offline practice",
   "main": "server.js",
   "scripts": {
     "test": "node --test checks.js",

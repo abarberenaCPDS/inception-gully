@@ -1,16 +1,16 @@
 # Gully Storm
 ## Start on your Mac
 
-1. Unzip **Gully-Storm-Mac.zip** in Finder. Keep the folder together.
-2. Double-click **Gully Storm.html** for immediate offline practice. Pick a hero and press **Start practice**. This file contains the artwork, game, fonts and three bots. Chrome or Safari should work. No account, packages, API key or internet connection are needed for practice.
-3. Read **Playbook.pdf** for the illustrated pitch, all eight heroes, the 45-minute team session and the future viewer design.
+1. Open the **Gully-Storm-Mac** folder in Finder. If you received a ZIP file, double-click it to extract the folder.
+2. Double-click **Gully Storm.html** for immediate offline practice. Click a lineup card to change any of the four heroes, then press **Start practice**. This file contains the artwork, game, fonts and three bots. Chrome or Safari should work. No account, packages, API key or internet connection are needed for practice.
+3. Read **Playbook.pdf** for the illustrated pitch, all eight heroes, the 45-minute team session and the future viewer design. Its illustrations and key bindings describe the original rooftop. The current controls are below. See the [updated screenshots](README.md) for Monsoon Heights.
 4. For ongoing edits, open the **Gully-Storm-Mac** folder as a local project on your Mac in Codex or your preferred editor. Game sessions send no requests to AI services. Using an AI coding assistant still consumes that assistant's allowance.
 
 ## Host the four-person session
 
 Only the host needs setup. The three guests use their browsers. Try a round before the call.
 
-**One-time tools.** Use a current Node.js LTS, with npm, and the Cloudflare Tunnel client, cloudflared. If you use [Homebrew](https://brew.sh) and need both, run `brew install node cloudflared` in Terminal. You can also get [Node.js](https://nodejs.org/en/download) and [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) directly. The kit includes the pure JavaScript ws dependency and its license. To restore it from the lockfile, run `npm ci --ignore-scripts --no-audit --no-fund` in the project directory.
+**One-time tools.** Use a current Node.js LTS, with npm, and the Cloudflare Tunnel client, cloudflared. If you use [Homebrew](https://brew.sh) and need both, run `brew install node cloudflared` in Terminal. You can also get [Node.js](https://nodejs.org/en/download) and [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) directly. For a fresh clone, install the ws dependency from the lockfile. In Terminal, run `npm ci --ignore-scripts --no-audit --no-fund` in the project directory.
 
 Open Terminal. Type `cd ` with a trailing space, drag the extracted project folder from Finder into Terminal, and press Return. If you used the default Downloads folder you can also run the following.
 
@@ -34,11 +34,14 @@ npm run share
 | Action | Keyboard | Phone |
 | --- | --- | --- |
 | Move | WASD or arrows | Left stick |
-| Attack | Hold Space | Hold Attack |
+| Attack | X, hold to repeat | Attack, hold to repeat |
 | Echo Dash | Shift | Dash |
-| Pick a target | Click a rival | Tap a rival |
+| Select a rival | Click a rival | Tap a rival |
+| Cycle targets | Z | Target |
 
-Automatic aim selects the nearest opponent. Tap your locked target again to clear. Aim is fixed when the launch cue appears. Dash while moving or stand still and dash vertically. The echo can block a shot meant for your teammate, including after you move away. Metro passes through. Escape pauses offline practice. In the team room the host can end a round. Landscape gives phone users more space.
+The nearest rival starts marked with a gold arrow, foot ring and portrait frame. The mark stays until you switch or that rival goes out. Press Z to switch and X to attack. Each shot follows the rival marked when you fired. Switching targets affects the next attack. Other rivals cannot take the hit. [Watch a quick example](docs/previews/targeting.mp4).
+
+Dash while moving or stand still and dash vertically. The echo can block a shot meant for your teammate, including after you move away. Metro passes through. Escape pauses offline practice. In the team room the host can end a round. The circular rims show cooldowns. In individual play, the second gold divider splits the arena into four sectors. The shaded area shows ground you lost.
 
 Timed rounds last 90 seconds. Each third hit scores one point for the attacking side. Return after two seconds with a brief shield. Last standing uses one life with three strips and no respawns. A tied high score or simultaneous final elimination is a draw. An eliminated player watches the ongoing round. A separate viewer invite is future work.
 
@@ -47,8 +50,8 @@ Timed rounds last 90 seconds. Each third hit scores one point for the attacking 
 Try the prompt in the playbook. For a smaller edit, ask your editor to change the echo duration from 0.8 to 1.1 seconds and update the help text. Ask everyone to count successful saves in two rounds with the same partners.
 
 - `public/game.js` holds the rules, bot movement, hero stats, powers and fixed 60 Hz simulation. `scrimmage.js` runs the 128 deterministic bot matches used in the playbook. Each hero appears in each seat. These small scripted tests do not establish competitive balance.
-- `public/art.js` draws the two rooftop courts and character illustrations. `public/client.js` handles controls, practice and the lobby. Edit UI copy in `public/index.html` and `public/style.css`.
-- `server.js` runs one four-seat room over WebSockets. The host validates actions and computes hits. Clients predict movement between updates. No database is needed. The desktop room badge shows approximate round-trip time during a match.
+- `public/art.js` draws the tilted stone arena, animated athletes and power effects. `public/arena.js` defines the rim, diagonal dividers, projection and carrom reflection. `public/client.js` handles controls, practice and the lobby. Edit UI copy in `public/index.html` and `public/style.css`.
+- `server.js` runs one four-seat room over WebSockets. The host validates actions and computes hits. Clients predict movement between updates. No database is needed. The match footer shows approximate round-trip time during a match.
 - Run `npm test`, `node scrimmage.js` and `npm run build` after edits. The last command regenerates the double-click HTML. Restart the server after changes. Restarting a shared server changes the invite. Plan one batch of changes, then send the new link.
 
 ## Why these mechanics

@@ -12,7 +12,7 @@ Open [Court Study.html](Court%20Study.html) directly. Try the three court button
 
 ## How the scene was made
 
-This is a scripted 2v2 visual study of v1.0.0. The four original athletes are Yorker, Baarish, Dhol and Patang. [The input script](source/rally.js) drives the shared game logic for 300 ticks at 60 Hz. The baseline uses the original Canvas renderer. Both sketches reuse the same player sprites, positions, clocks and hits. The artwork is drawn separately in [concepts.js](source/concepts.js). No game files import the study.
+This is a scripted 2v2 visual study of v1.0.0. The four original athletes are Yorker, Baarish, Dhol and Patang. [The input script](source/rally.js) drives the shared game logic for 300 ticks at 60 Hz. The v1.0.0 [simulation and Canvas renderer](source/baseline/) are frozen at `5dda807` so the rally still plays on the original rooftop as the live game changes. Both sketches reuse the same player sprites, positions, clocks and hits. The artwork is drawn separately in [concepts.js](source/concepts.js). No game files import the study.
 
 The only input difference is Shift at tick 158. Dhol starts the attack at tick 90. The echo blocks it at tick 179. Without Shift, Yorker takes a hit at tick 180, loses one strip and moves back. The target stays fixed in the input script. The replay does not measure player reaction times, device performance or multiplayer latency.
 

@@ -1,46 +1,56 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Gully Storm · Rooftop arena</title>
+<title>Gully Storm · Monsoon Heights</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#171832"><link rel="icon" href="data:,">
+<meta name="theme-color" content="#151418"><link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css"></head>
-<body><main>
-<header><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#15172f"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#ffcc36" stroke="#15172f" stroke-width="2"/></svg>GULLY<span>STORM</span></div>
-<div class="top"><span id="badge">PRACTICE &nbsp; / &nbsp; 1 + 3 BOTS</span><button id="help">How to play</button><button id="leave" hidden>Exit</button></div></header>
-<div id="note" role="status" hidden></div>
-<div class="grid">
-<section id="left">
-<div id="stage"><canvas id="court" width="1800" height="990" tabindex="0" aria-label="Rooftop arena. Use arrows or WASD to move, Space to attack and Shift to dash."></canvas>
-<div class="message" hidden><div><h2 id="headline"></h2><p id="summary"></p><button id="replay" class="action">Rematch</button><button id="reset">Change setup</button></div></div>
-<div id="out" hidden></div>
+<body>
+<main id="setup">
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#e9bd70"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#fff5d7" stroke="#18151a" stroke-width="3"/></svg>GULLY <span>STORM</span></div><div id="badge">Practice · 3 bots</div></div></header>
+<section class="banner"><div class="wrap"><div class="eyebrow">Monsoon Heights</div><h1>Choose your lineup</h1><p id="objective"></p></div></section>
+<div class="wrap deck">
+ <section class="options" aria-label="Match settings">
+  <div class="seg" role="group" aria-label="Formation"><button data-mode="duo">2v2</button><button data-mode="solo">Individual</button></div>
+  <div class="seg" role="group" aria-label="Win condition"><button data-rule="time">90 seconds</button><button data-rule="last">Last standing</button></div>
+  <div id="lobby" hidden><button id="rotate">Rotate partners</button><button id="copy">Copy invite</button></div>
+ </section>
+ <div id="invite" role="status" hidden></div><div id="note" role="status" hidden></div>
+ <section id="cards" aria-label="Lineup"></section>
 </div>
-<div id="controls" hidden>
-<div id="stick" aria-label="Move"><div id="thumb"></div></div>
-<div class="desktop"><b>W A S D</b> or <b>↑ ← ↓ →</b> Move</div>
-<span class="cd" id="status"></span>
-<button class="key" id="dash">Dash <span>Shift</span></button><button class="key" id="fire">Attack <span>Space</span></button>
-</div>
-<div id="choose">
-<div class="row"><h2>CHOOSE YOUR HERO</h2><span id="picktext">8 available</span></div>
-<div id="roster"></div>
-</div>
+<footer><div class="wrap">
+ <button id="help"><svg viewBox="0 0 32 26" aria-hidden="true"><path d="M16 5Q9 1 2 3V22Q9 20 16 24Q23 20 30 22V3Q23 1 16 5V24"/></svg>How to play</button>
+ <button class="action" id="go"><span id="goLabel">Start practice</span><svg viewBox="0 0 38 26" aria-hidden="true"><path d="M0 13H36M25 2L36 13L25 24"/></svg></button>
+</div></footer>
+</main>
+<section id="match" aria-label="Match" hidden>
+ <canvas id="court" tabindex="0" aria-label="Monsoon Heights arena. Arrows or WASD to move, Z to switch targets, X to attack and Shift to dash."></canvas>
+ <div id="hud"><div class="side" id="left"></div><div id="clock"><span id="timer"></span><div id="scores"></div></div><div class="side" id="right"></div></div>
+ <span id="markName" role="status"></span>
+ <div id="out" role="status" hidden></div>
+ <div id="controls">
+  <div id="stick" aria-label="Movement stick"><div id="thumb"></div></div>
+  <div id="actions">
+   <button id="target" aria-label="Cycle target" aria-keyshortcuts="Z"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M1 12h6m10 0h6M12 1v6m0 10v6"/></svg>Target<small>Z</small></button>
+   <button class="key" id="dash" aria-label="Echo Dash"><svg viewBox="0 0 40 40"><path d="M6 6L20 20 6 34 14 34 28 20 14 6ZM20 6L34 20 20 34 27 34 40 20 27 6Z"/></svg>Dash<small>Shift</small></button>
+   <button class="key" id="fire" aria-label="Attack" aria-keyshortcuts="X"><svg viewBox="0 0 40 40"><path d="M19 1H35L23 16H33L6 39 16 23H6Z"/></svg>Attack<small>X</small></button>
+  </div>
+ </div>
+ <div class="bottom"><button id="leave">Exit</button><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
+ <div class="message" hidden><section><h2 id="headline"></h2><p id="summary"></p><button id="replay" class="action">Rematch</button><button id="reset">Change lineup</button></section></div>
 </section>
-<aside id="panel">
-<div class="group"><h3>FORMATION</h3><div class="seg"><button data-mode="duo">2 v 2</button><button data-mode="solo">Individual</button></div></div>
-<div class="group"><h3>WIN CONDITION</h3><div class="seg"><button data-rule="time">90 seconds</button><button data-rule="last">Last standing</button></div></div>
-<p id="target"></p>
-<div id="bio"><h2 id="name"></h2><span id="skill"></span><p id="power"></p><p id="counter"></p></div>
-<div id="lobby" hidden><div class="row"><h3>ROOM</h3><button id="rotate">Rotate partners</button></div>
-<div id="players"></div><button id="copy">Copy invite link</button><div id="invite" hidden></div></div>
-<button class="action" id="go">Start practice <span>→</span></button>
-</aside>
-</div>
-<footer id="tips"><div><b>Move</b> WASD / Arrows</div><div><b>Attack</b> Space</div><div><b>Echo dash</b> Shift</div><div>Touch controls appear in play</div></footer>
-<dialog><div class="row"><h2>HOW TO PLAY</h2><button id="close">Close</button></div>
-<p><b>Take their ground.</b> Hits push a rival back and close a strip of their court. Three hits send them out. The white ring and arrow mark you. Only powers cross the yellow line.</p>
-<p><b>Move.</b> Use WASD, arrows or the touch stick. In 2v2 you share a half with a partner. In individual play, stay in your quarter.</p>
-<p><b>Attack.</b> Hold Space or Attack to repeat. A dotted line points to the nearest rival. Tap or click a rival to lock on. Tap them again for automatic aim. Shots stay on their path once launched.</p>
-<p><b>Echo dash.</b> Press Shift or Dash while moving to burst away. Stand still to hop vertically. Your echo stops one opposing shot for 0.8 seconds, even one aimed at a partner. Metro goes straight through it.</p>
-<p><b>Win.</b> In 90 seconds, earn one point per ring-out with a two-second return. Highest score wins. In last standing, stay alive. The last hero or team wins. Ties are draws.</p>
+<dialog id="picker" aria-labelledby="pickTitle">
+ <div class="row"><h2 id="pickTitle">Choose hero</h2><button data-close aria-label="Close picker">×</button></div>
+ <div id="roster"></div>
+ <section id="bio"><h3 id="name"></h3><p id="power"></p><p><b>Weakness</b> <span id="weakness"></span></p><p><b>Counter</b> <span id="counter"></span></p></section>
+ <button id="confirm" class="action">Choose</button>
 </dialog>
-</main><script type="module" src="client.js"></script></body></html>
+<dialog id="guide" aria-labelledby="guideTitle">
+ <div class="row"><h2 id="guideTitle">How to play</h2><button data-close aria-label="Close guide">×</button></div>
+ <p><b>Defend your ground.</b> Find the YOU marker. Each hit closes one strip of your court. Three hits send you out. Only powers cross the gold divider.</p>
+ <p><b>Move.</b> Use WASD, arrows or the left stick. Partners share a half. Individual players defend one sector each.</p>
+ <p><b>Choose a rival.</b> The gold arrow and portrait frame mark your target. Press Z or Target to switch, or tap a rival. Your choice stays until you switch or that rival goes out.</p>
+ <p><b>Attack.</b> Press X or Attack to fire. Hold to repeat. Each shot follows the rival marked when you fired. Other players can’t take the hit. A temporary shield can absorb it.</p>
+ <p><b>Echo Dash.</b> Use Shift or Dash to burst away. Your echo stops one shot for 0.8 seconds, even one aimed at a teammate. Metro goes through it. Watch the button rims for cooldowns.</p>
+ <p><b>Win.</b> In a timed match each ring-out earns one point and players return after two seconds. Last standing has no returns. Ties are draws. Escape pauses practice.</p>
+</dialog>
+<script type="module" src="client.js"></script></body></html>

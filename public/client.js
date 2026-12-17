@@ -1,66 +1,104 @@
-import {make,tick,move,cooldown,heroes,rules,bounds,paint,clamp,points,sides} from './game.js'
-import {render,portrait} from './art.js'
+import {make,tick,move,cooldown,heroes,rules,paint,clamp,points,sides,cycleTarget,lock} from './game.js'
+import {render,pickTarget} from './art.js'
 const $=s=>document.querySelector(s)
-const court=$('#court'),menu=$('dialog'),online=/^#(host|join)=/.test(location.hash)&&location.protocol!=='file:'
-let mode='duo',rule='time',chosen=0,g,me=0,room,socket,playing=false,ended=false,wait=0,paused=false
-let keys=new Set(),touch={x:0,y:0},pin=-1,jump=false,tap=false,fire=false,frameTime=0,balance=0
+const court=$('#court'),picker=$('#picker'),guide=$('#guide')
+const online=/^#(host|join)=/.test(location.hash)&&location.protocol!=='file:'
+let mode='duo',rule='time',g,me=0,room,socket,playing=false,ended=false,wait=0,paused=false
+let keys=new Set(),touch={x:0,y:0},pin=-1,jump=false,tap=false,tapPin=-1,fire=false,frameTime=0,balance=0
 const tell=msg=>{$('#note').textContent=msg;$('#note').hidden=!msg}
 function send(m){if(socket?.readyState===1)socket.send(JSON.stringify(m))}
-const buttons=heroes.map(h=>{
- const b=document.createElement('button')
- b.className='hero';b.append(portrait(h.id),h.name)
- b.setAttribute('aria-label',h.name)
- b.onclick=()=>{if(online)send({t:'pick',id:h.id});else{chosen=h.id;setup()}}
- $('#roster').append(b);return b
-})
-function lineup(){
- const ids=[null,null,null,null]
- if(room)room.members.forEach((w,i)=>{if(w)ids[i]=w.id})
- ids[me]=chosen
- return ids.map(id=>{
-  if(id!==null)return id
-  const next=[2,4,1,0,5,7,6,3].find(j=>!ids.includes(j))
-  ids[ids.indexOf(null)]=next
-  return next
- })
+const practice=[0,2,4,1]
+const lineup=()=>online?(room?.members.map(m=>m?.id)??[null,null,null,null]):practice
+let seat=0,choice=0
+const weaknesses=['Long recovery after a throw.','Predictable curve near its target.','Slowest reload in the lineup.','The bank gives opponents time to dash.','Travels slowly at first.','Both sparks follow one path.','Initially slow and narrow.','Cannot pierce a temporary shield.']
+function el(tag,cls,label=''){
+ const n=document.createElement(tag);n.className=cls;n.textContent=label;return n
+}
+function face(id){
+ const n=el('span','face')
+ n.style.setProperty('--px',id%4*100/3+'%');n.style.setProperty('--py',Math.floor(id/4)*100+'%')
+ n.setAttribute('aria-hidden','true')
+ return n
+}
+function describe(){
+ const h=heroes[choice],ids=lineup()
+ $('#name').textContent=h.name+' · '+h.move
+ $('#power').textContent=h.power;$('#counter').textContent=h.counter
+ $('#weakness').textContent=weaknesses[choice]
+ for(const b of $('#roster').children){
+  const id=Number(b.dataset.hero)
+  b.disabled=ids.some((v,i)=>v===id&&i!==seat)
+  b.setAttribute('aria-pressed',id===choice)
+  b.title=b.disabled?'Already in the lineup':heroes[id].name
+ }
+ $('#confirm').disabled=$('#roster').children[choice].disabled
+ $('#confirm').textContent=$('#confirm').disabled?'Already selected':'Choose '+h.name
+}
+for(const h of heroes){
+ const b=el('button','hero',h.name)
+ b.prepend(face(h.id));b.dataset.hero=h.id;b.setAttribute('aria-label',h.name)
+ b.onclick=()=>{choice=h.id;describe()}
+ $('#roster').append(b)
+}
+function selectHero(i,role){
+ seat=i;choice=lineup()[i]
+ $('#pickTitle').textContent='Choose hero · '+role
+ describe();picker.showModal()
+}
+$('#confirm').onclick=()=>{
+ if(online)send({t:'pick',id:choice})
+ else practice[seat]=choice
+ picker.close();setup()
+}
+function cards(){
+ const ids=lineup(),deck=$('#cards'),duo=mode==='duo'
+ deck.replaceChildren()
+ const order=duo?[me,me^1,me^2,me^3]:[me,...ids.map((_,i)=>i).filter(i=>i!==me)]
+ for(const [n,i] of order.entries()){
+  const id=ids[i],role=n===0?'You':duo&&n===1?'Partner':'Rival '+(duo?n-1:n)
+  const color=duo?(i<2?'var(--blue)':'var(--red)'):paint(mode,i)
+  if(duo&&n%2===0){
+   const heading=el('div',n?'team rivals':'team',(n?'Opponents':'Your team')+' · '+sides[i>>1])
+   heading.style.setProperty('--side',color);deck.append(heading)
+  }
+  const b=el('button','seat')
+  b.dataset.seat=i;b.style.setProperty('--side',color)
+  b.disabled=online&&(!room||me!==i||!socket||socket.readyState!==1)
+  b.append(el('span','role',role))
+  if(id==null){
+   b.classList.add('open')
+   b.append(el('span','move','Awaiting player'),el('span','hero-name','Open'))
+  }else{
+   const h=heroes[id]
+   b.append(face(id),el('span','move',h.move),el('span','hero-name',h.name))
+   if(online){
+    const ready=room.members[i].ready
+    b.append(el('span',ready?'state ready':'state',!i?'Host':ready?'Ready':'Picking'))
+   }
+   if(!b.disabled)b.append(el('span','arrow'))
+   b.onclick=()=>selectHero(i,role)
+  }
+  deck.append(b)
+ }
 }
 function setup(){
- const h=heroes[chosen]
  for(const b of document.querySelectorAll('.seg button')){
-   const active=b.dataset.mode===mode||b.dataset.rule===rule
-   b.classList.toggle('active',active);b.setAttribute('aria-pressed',active)
-   b.disabled=online&&me!==0
+  b.setAttribute('aria-pressed',b.dataset.mode===mode||b.dataset.rule===rule)
+  b.disabled=online&&(!room||me!==0)
  }
- buttons.forEach((b,i)=>{
-   b.classList.toggle('active',i===chosen);b.setAttribute('aria-pressed',i===chosen)
-   b.disabled=!!room?.members.some((w,n)=>n!==me&&w?.id===i)
- })
- $('#name').textContent=h.name;$('#skill').textContent=h.move
- $('#power').textContent=h.power;$('#counter').textContent='Counter • '+h.counter
- $('#target').textContent=(mode==='duo'?'Share a half. ':'Defend your quarter. ')+(rule==='time'?'Three hits send a rival out for one point. Most points wins.':'Three hits and you’re out. No returns. Last '+(mode==='duo'?'team':'hero')+' wins.')
- $('#picktext').textContent=buttons.filter(b=>!b.disabled).length+' available'
- if(room){
-  const host=me===0
-  $('#lobby').hidden=false;$('#copy').hidden=!host
-  $('#rotate').hidden=!host||mode!=='duo';$('#rotate').disabled=room.members.includes(null)
-  $('#invite').hidden=true;$('#copy').textContent=room.invite?(room.local?'Copy local test link':'Copy team invite'):'Waiting for tunnel…'
-  $('#copy').disabled=!room.invite
-  $('#badge').textContent=(room.local?'LOCAL TEST':'LIVE ROOM')+' / '+room.members.filter(Boolean).length+' OF 4'
-  $('#players').replaceChildren()
-  room.members.forEach((m,i)=>{
-    const d=document.createElement('div')
-    d.textContent=(mode==='duo'?sides[Math.floor(i/2)]:'P'+(i+1))+' · '+(m?heroes[m.id].name+(me===i?' (you)':'')+' · '+(i===0?'Host':m.ready?'Ready':'Picking'):'Open')
-    if(i===me)d.style.fontWeight=700
-    $('#players').append(d)
-  })
-  const ok=room.members.every((m,i)=>m&&(i===0||m.ready))
-  $('#go').disabled=host&&!ok
-  $('#go').textContent=host?(ok?'Start match':'Waiting for players'):room.members[me].ready?'Cancel ready':'Ready up'
- }
- g=make(mode,rule,lineup())
- // A frozen rally previews the selected court. A new game starts at 0–0.
- g.shots=[{x:528,y:247,o:0,r:13,a:-.08,id:g.p[0].id,age:1},{x:726,y:470,o:3,r:16,a:3.07,id:g.p[3].id,age:1}]
- render(court,g,me,true)
+ $('#objective').textContent=(mode==='duo'?'Share a half. ':'Defend your sector. ')+(rule==='time'?'Three hits earn a point.':'Three hits and you’re out. Last '+(mode==='duo'?'team':'hero')+' wins.')
+ cards()
+ if(picker.open)describe()
+ if(!room)return
+ const host=me===0
+ $('#lobby').hidden=!host
+ $('#rotate').hidden=mode!=='duo';$('#rotate').disabled=room.members.includes(null)
+ $('#invite').hidden=true;$('#copy').textContent=room.invite?(room.local?'Copy local test link':'Copy team invite'):'Waiting for tunnel…'
+ $('#copy').disabled=!room.invite
+ $('#badge').textContent=(room.local?'Local test':'Live room')+' · '+room.members.filter(Boolean).length+' / 4'
+ const ok=room.members.every((m,i)=>m&&(i===0||m.ready))
+ $('#go').disabled=host&&!ok
+ $('#goLabel').textContent=host?(ok?'Start match':'Waiting for players'):room.members[me].ready?'Cancel ready':'Ready up'
 }
 for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{
  const m=b.dataset.mode||mode,r=b.dataset.rule||rule
@@ -78,15 +116,17 @@ function wipe(){
 }
 function view(on){
  wipe();playing=on;ended=paused=false;pin=-1;balance=0
+ if(picker.open)picker.close()
+ if(guide.open)guide.close()
  document.body.classList.toggle('playing',on)
- for(const id of ['help','choose','panel','tips'])$('#'+id).hidden=on
- $('#controls').hidden=$('#leave').hidden=!on
+ $('#setup').hidden=on;$('#match').hidden=!on
  $('.message').hidden=$('#out').hidden=true
- $('#leave').textContent=online?(me===0?'End round':'Leave room'):'Exit'
+ $('#leave').textContent=online?(me===0?'End match':'Leave room'):'‹ Lineup'
  tell('');window.scrollTo(0,0)
+ if(on){refreshTarget();createHud()}
 }
 function begin(){
- view(true);g=make(mode,rule,lineup());wait=1250
+ g=make(mode,rule,lineup());wait=1250;view(true)
  court.focus({preventScroll:true});frameTime=performance.now()
 }
 function back(){
@@ -95,8 +135,8 @@ function back(){
   else{location.hash='';location.reload()}
  }else{view(false);setup()}
 }
-$('#help').onclick=()=>menu.showModal()
-$('#close').onclick=()=>menu.close()
+$('#help').onclick=()=>guide.showModal()
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
 $('#leave').onclick=$('#reset').onclick=back
 $('#replay').onclick=()=>{if(paused){paused=false;$('.message').hidden=true;frameTime=performance.now()}else begin()}
 $('#go').onclick=()=>online?send({t:me===0?'start':'ready'}):begin()
@@ -105,7 +145,7 @@ function end(){
  ended=true;wipe()
  const teamName=g.winner===-1?'Draw':mode==='duo'?sides[g.winner]+' wins':heroes[g.p[g.winner].id].name+' wins'
  $('#headline').textContent=teamName
- $('#summary').textContent=rule==='time'?(mode==='duo'?('Tide '+points(g,0)+'  /  '+points(g,1)+' Blaze'):g.p.map(p=>heroes[p.id].name+' '+p.score).join(' · ')):'Last standing · '+Math.ceil(g.time)+' seconds'
+ $('#summary').textContent=rule==='time'?(mode==='duo'?('Tide '+points(g,0)+'  /  '+points(g,1)+' Blaze'):g.p.map(p=>heroes[p.id].name+' '+p.score).join(' · ')):'Last standing · '+Math.floor(g.time)+' seconds'
  $('#out').hidden=true;$('.message').hidden=false;$('#replay').hidden=online
  $('#reset').hidden=online&&me!==0;$('#replay').textContent='Rematch'
  $('#reset').textContent=online?'Return to room':'Change setup'
@@ -115,23 +155,27 @@ function pause(){
  if(!playing||ended||online)return
  if(paused){$('#replay').click();return}
  paused=true;wipe();$('#headline').textContent='Paused';$('#summary').textContent='Take a breather.'
- $('#replay').textContent='Resume';$('.message').hidden=false
+ $('#reset').textContent='Change lineup';$('#replay').textContent='Resume';$('.message').hidden=false
 }
 window.addEventListener('blur',()=>{wipe();if(!online&&playing&&!ended&&!paused)pause()})
+function pressAttack(){
+ if(!tap){tap=true;tapPin=pin}
+}
 window.addEventListener('keydown',e=>{
- if(!playing||ended)return
+ if(!playing||ended||e.metaKey||e.ctrlKey||e.altKey)return
  if(e.code==='Escape'&&!e.repeat)pause()
- if(paused||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space'].includes(e.code))return
+ if(paused||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyZ','KeyX'].includes(e.code))return
  e.preventDefault();keys.add(e.code)
+ if(e.code==='KeyZ'&&!e.repeat)cycle()
  if(!e.repeat&&e.code.startsWith('Shift'))jump=true
- if(!e.repeat&&e.code==='Space')tap=true
+ if(!e.repeat&&e.code==='KeyX')pressAttack()
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
 const held=(...a)=>a.some(k=>keys.has(k))?1:0
 function input(){
  return {x:clamp(touch.x+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),-1,1),
  y:clamp(touch.y+held('KeyS','ArrowDown')-held('KeyW','ArrowUp'),-1,1),
- fire:fire||tap||keys.has('Space'),tap,dash:jump,pin}
+ fire:fire||tap||keys.has('KeyX'),tap,dash:jump,pin:tap?tapPin:pin}
 }
 for(const id of ['fire','dash','stick']){
  const el=$('#'+id)
@@ -142,7 +186,7 @@ for(const id of ['fire','dash','stick']){
  }
  el.onpointerdown=e=>{
    e.preventDefault();el.setPointerCapture(e.pointerId)
-   if(id==='fire')fire=tap=true
+   if(id==='fire'){fire=true;pressAttack()}
    if(id==='dash')jump=true
    if(id==='stick')steer(e)
  }
@@ -150,12 +194,56 @@ for(const id of ['fire','dash','stick']){
  el.onlostpointercapture=()=>{if(id==='fire')fire=false;if(id==='stick'){touch={x:0,y:0};$('#thumb').style.transform=''}}
  el.oncontextmenu=e=>e.preventDefault()
 }
+// Show a stable choice on the very first frame, even before a server reply.
+function refreshTarget(){
+ if(g.p[me].out)pin=-1
+ else if(pin===-1||g.p[pin].out)pin=lock(g,g.p[me])?.i??-1
+}
+function cycle(){
+ if(playing&&!paused&&!ended&&!g.p[me].out)pin=cycleTarget(g,g.p[me],pin)
+}
+$('#target').onclick=cycle
 court.onpointerdown=e=>{
- if(!playing||paused||ended)return
- const r=court.getBoundingClientRect(),x=(e.clientX-r.x)*1200/r.width,y=(e.clientY-r.y)*660/r.height
- const d=p=>Math.hypot(x-p.x,y-p.y)
- const q=g.p.filter(p=>p.team!==g.p[me].team&&!p.out&&d(p)<85).sort((a,b)=>d(a)-d(b))[0]
- pin=q&&pin!==q.i?q.i:-1
+ if(!playing||paused||ended||g.p[me].out)return
+ const q=pickTarget(court,g,me,e.clientX,e.clientY)
+ if(q)pin=q.i
+}
+let panels=[]
+function createHud(){
+ $('#left').replaceChildren();$('#right').replaceChildren()
+ panels=g.p.map(p=>{
+  const item=el('div','panel'),info=el('div','info'),label=el('div','player',heroes[p.id].name)
+  const score=el('strong','score'),bars=el('div','bars')
+  item.style.setProperty('--team',paint(g.mode,p.i))
+  for(let i=0;i<3;i++)bars.append(el('i',''))
+  info.append(label,score,bars)
+  item.append(face(p.id),info)
+  $(p.i<2?'#left':'#right').append(item)
+  return {item,score,bars}
+ })
+}
+function setText(node,value){if(node.textContent!==value)node.textContent=value}
+function hud(){
+ const timed=g.rule==='time'
+ const seconds=timed?Math.max(0,Math.ceil(rules.seconds-g.time)):Math.floor(g.time)
+ setText($('#timer'),Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'))
+ const total=t=>timed?points(g,t):g.p.filter(q=>q.team===t&&!q.out).length
+ setText($('#scores'),mode==='duo'?total(0)+'  –  '+total(1):timed?'POINTS':'SOLO')
+ for(const p of g.p){
+  const {item,score,bars}=panels[p.i]
+  item.classList.toggle('down',!!p.out)
+  item.classList.toggle('marked',p.i===pin)
+  setText(score,p.out?(p.out<0?'OUT':Math.ceil(p.out)+'s'):String(p.score))
+  for(let i=0;i<3;i++)bars.children[i].classList.toggle('lost',i<p.hits)
+ }
+ const fx=g.fx.find(f=>f.victim!=null)??g.fx.find(f=>f.owner!=null)
+ const event=fx?.victim!=null?heroes[g.p[fx.victim].id].name+' is out':fx?heroes[g.p[fx.owner].id].name+' · Save!':''
+ const message=wait>0?'Ready · '+Math.ceil(wait/1000):event||(g.time<.72?'Play!':g.p[me].out<0?'Out · Watching':'')
+ $('#out').hidden=!message;setText($('#out'),message)
+ const p=g.p[me]
+ $('#dash').style.setProperty('--cd',p.dash/rules.dashCooldown*100+'%')
+ $('#fire').style.setProperty('--cd',p.cd/cooldown[p.id]*100+'%')
+ setText($('#markName'),pin<0?'':'Targeting '+heroes[g.p[pin].id].name)
 }
 let prevSend=0,lastPayload='',history=[],serial=0,ack=0,since=0,pingTime=0
 function predicted(t){
@@ -177,6 +265,7 @@ function draw(t){
  if(!playing||paused||ended)return
  const dt=Math.max(0,Math.min(.1,(t-frameTime)/1000));frameTime=t
  if(online){
+   refreshTarget()
    const m={t:'input',...input()},v=JSON.stringify(m)
    if(t-prevSend>=80||v!==lastPayload||m.dash||m.tap){
      m.seq=++serial;send(m);prevSend=t;lastPayload=v
@@ -189,13 +278,9 @@ function draw(t){
    balance+=dt
    while(balance>=1/60){tick(g,[input()]);tap=jump=false;balance-=1/60}
  }
- const p=g.p[me]
- render(court,online?predicted(t):g,me)
- $('#out').hidden=!(p.out||wait>0)
- $('#out').textContent=wait>0?'Ready · '+Math.ceil(wait/1000):p.out<0?'Out · Watching the round':'Back in '+Math.ceil(p.out)
- $('#dash').style.setProperty('--cd',p.dash/rules.dashCooldown*100+'%')
- $('#fire').style.setProperty('--cd',p.cd/cooldown[p.id]*100+'%')
- $('#status').textContent=p.out?'':p.dash?'Dash '+p.dash.toFixed(1)+'s':'Dash ready'
+ if(!online)refreshTarget()
+ hud()
+ render(court,online?predicted(t):g,me,pin)
  if(g.winner!==null)end()
 }
 if(online){
@@ -206,14 +291,15 @@ if(online){
   const m=JSON.parse(e.data)
   if(m.t==='lobby'){
     if(playing)view(false)
-    room=m;me=m.i;mode=m.mode;rule=m.rule;chosen=m.members[me].id;tell(m.message);setup()
+    if(picker.open&&me!==m.i)picker.close()
+    room=m;me=m.i;mode=m.mode;rule=m.rule;tell(m.message);setup()
   }
-  if(m.t==='start'){history=[];ack=since=0;view(true);g=m.g;wait=2500;frameTime=performance.now()}
-  if(m.t==='pong')$('#badge').textContent='ROOM  /  '+Math.max(0,Math.round(performance.now()-m.at))+' ms'
+  if(m.t==='start'){history=[];ack=since=0;g=m.g;view(true);wait=2500;frameTime=performance.now()}
+  if(m.t==='pong')$('#latency').textContent=''+Math.max(0,Math.round(performance.now()-m.at))+' ms'
   if(m.t==='frame'){g=m.g;wait=m.wait;ack=m.ack;since=m.since}
  }
  socket.onclose=e=>{
-  view(false);$('#go').disabled=true;$('#go').textContent='Offline'
+  view(false);$('#go').disabled=true;$('#goLabel').textContent='Offline';cards()
   tell((e.reason||'Room disconnected.')+' Reload to rejoin, or ')
   const a=document.createElement('a');a.href='/';a.textContent='start practice';$('#note').append(a)
  }

@@ -11,8 +11,8 @@ const sharing=process.argv.includes('--share')
 const token=()=>randomBytes(18).toString('hex')
 const host=token(),invite=token()
 let url=sharing?'':base
-const types={html:'text/html',css:'text/css',js:'text/javascript',ttf:'font/ttf'}
-const assets=new Map(['index.html','game.js','art.js','client.js','style.css',
+const types={html:'text/html',css:'text/css',js:'text/javascript',ttf:'font/ttf',webp:'image/webp'}
+const assets=new Map(['index.html','arena.js','valley.webp','clouds.webp','lineup.webp','game.js','art.js','client.js','style.css',
  'Barlow-Bold.ttf','Barlow-Medium.ttf','BarlowCondensed-ExtraBoldItalic.ttf'].map(name=>[
  '/'+name,[types[name.split('.').pop()],readFileSync(new URL('./public/'+name,import.meta.url))]]))
 const server=createServer((req,res)=>{
@@ -61,8 +61,11 @@ sockets.on('connection',(ws,request)=>{
    if(m.t==='ping'){send(ws,{t:'pong',at:m.at});return}
    if(m.t==='input'){
     ws.seq=m.seq;ws.since=0
+    // A second input can arrive before the next tick. Keep a queued tap
+    // paired with the target the player saw when pressing Attack.
+    const pin=Number.isInteger(m.pin)?m.pin:-1
     ws.u={x:axis(m.x),y:axis(m.y),fire:!!m.fire||!!ws.u.tap,dash:!!m.dash||!!ws.u.dash,
-     pin:Number.isInteger(m.pin)?m.pin:-1,tap:!!m.tap||!!ws.u.tap}
+     pin:ws.u.tap?ws.u.pin:pin,tap:!!m.tap||!!ws.u.tap}
     ws.last=Date.now()
    }
    return

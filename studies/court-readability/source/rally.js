@@ -1,5 +1,5 @@
 // Scripted controls, one input per simulation tick. No changes to actor state.
-import {make,tick} from '../../../public/game.js'
+import {make,tick} from './baseline/game.js'
 export const duration=300, dashFrame=158
 export function replay(dodge){
  const g=make('duo','time',[0,2,4,1]), frames=[structuredClone(g)]
