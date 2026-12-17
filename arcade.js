@@ -6,6 +6,11 @@ import {pathToFileURL} from 'node:url'
 const read=path=>readFileSync(new URL(path,import.meta.url))
 const version=JSON.parse(read('package.json')).version
 const routes=new Map([
+  ['/sfx/', ['text/html; charset=utf-8',read('sfx/index.html')]],
+  ['/sfx/sound.css',['text/css',read('sfx/sound.css')]],
+  ...['synth','sound'].map(name=>['/sfx/'+name+'.js',['text/javascript',read('sfx/'+name+'.js')]]),
+  ...['Barlow-Medium','Barlow-Bold','BarlowCondensed-ExtraBoldItalic'].map(name=>
+    ['/public/'+name+'.ttf',['font/ttf',read('public/'+name+'.ttf')]]),
   ['/', ['text/html; charset=utf-8',read('arcade.html')]],
   ['/gully-storm/', ['text/html; charset=utf-8',read('Gully Storm.html')]],
   ['/arena.jpg',['image/jpeg',read('docs/previews/arena.jpg')]],
@@ -22,8 +27,8 @@ export function arcade(){
       res.writeHead(405,{Allow:'GET, HEAD'}).end()
       return
     }
-    if(path==='/gully-storm'){
-      res.writeHead(308,{Location:'/gully-storm/'}).end()
+    if(path==='/gully-storm'||path==='/sfx'){
+      res.writeHead(308,{Location:path+'/'}).end()
       return
     }
     const file=routes.get(path)

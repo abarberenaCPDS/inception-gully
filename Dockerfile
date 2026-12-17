@@ -9,6 +9,9 @@ FROM node:24-alpine
 WORKDIR /app
 COPY --from=build ["/build/Gully Storm.html", "./"]
 COPY arcade.js arcade.html package.json ./
+COPY sfx/ sfx/
+COPY public/*.ttf public/
+COPY assets/*-OFL.txt assets/
 COPY docs/previews/arena.jpg docs/previews/
 ARG REVISION=local
 ENV NODE_ENV=production BIND_ADDRESS=0.0.0.0 PORT=8080 REVISION=$REVISION

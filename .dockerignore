@@ -1,4 +1,8 @@
 **
+!sfx/
+!sfx/*.js
+!sfx/*.css
+!sfx/index.html
 !public/
 !public/*.js
 !public/index.html

@@ -9,6 +9,10 @@
 
 Four players compete in an elevated stone arena, in pairs or individually. Choose from eight heroes. Build up a rival’s strain, knock them over the rim and claim more of the court. Only powers cross the gold dividers.
 
+## :headphones: Audition sound effects
+
+[Open Sound Check](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/sfx/) or open `sfx/index.html` locally. Compare Courtyard, Arcade and Neon with **A/B/C**. Star one take per cue, then use **My picks** to copy or download your shortlist. Choices stay in this browser. The game is still silent.
+
 ## :video_game: Choose a mode
 
 | Mode | Players | How to start |
