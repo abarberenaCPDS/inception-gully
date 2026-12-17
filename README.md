@@ -1,6 +1,6 @@
 # Gully Storm · Monsoon Heights
 
-Four players compete in an elevated stone arena, in pairs or individually. Choose from eight heroes. A hit costs one strip of ground, and three hits send a player out. Only powers cross the gold dividers.
+Four players compete in an elevated stone arena, in pairs or individually. Choose from eight heroes. Build up a rival’s strain, knock them over the rim and claim more of the court. Only powers cross the gold dividers.
 
 ## Choose your lineup
 
@@ -13,14 +13,21 @@ Click any portrait in practice to change that hero. Each card opens an [eight-he
 Find **YOU**. Move with WASD, the arrows or the left stick. The gold arrow, ring and portrait frame mark one opponent. You start with the nearest rival.
 
 - **Z** cycles through active rivals. On touch, use **Target** or tap a rival.
-- **X** fires at the marked rival. Hold X or **Attack** to repeat. Each shot follows its original target, even when another rival gets between you. [Watch the target change in practice](docs/previews/targeting.mp4).
-- **Shift** or **Dash** leaves an echo that absorbs a shot, except Metro’s bolt. Brief shields after hits and respawns still protect you.
+- **X** fires at the marked rival. Hold X or **Attack** to repeat. Each shot follows its original target, even when another rival gets between you.
+- **C** or **Brace** softens one hit. When **YOU** and the button turn mint green, press once. You get 0.6 seconds to catch the blow. It adds about half the strain and pushes half as far. You slow down and cannot start another attack or dash while bracing. The bar refills in 2.2 seconds.
+- **Shift** or **Dash** leaves an echo for 0.8 seconds that absorbs one shot, including a teammate’s incoming shot. Metro’s bolt pierces echoes. Brace works against all eight powers.
 
-A ring-out cancels shots headed for that opponent. The game selects another active rival if one is available.
+[Watch 12 seconds of practice](docs/previews/ground-play.mp4). See the timing cue and Brace at about 1.5 seconds, then watch Dhol go over the rim and the gold divider slide at 9.5 seconds.
 
-![Timed 2v2 on desktop and touch layouts, showing a rally and an Echo Dash](docs/previews/arena.jpg)
+![Brace on desktop and phone, with extra ground won by Tide on desktop](docs/previews/arena.jpg)
 
-The three bars on a portrait show remaining ground. In timed play a [ring-out](docs/previews/ring-out.jpg) earns a point and the player returns after two seconds. Last standing eliminates players for the rest of the match. [Individual play](docs/previews/landscape.jpg) divides the court into four sectors.
+## Holding ground
+
+The percentage by each portrait shows strain. Higher strain makes the next hit push farther. There is no fixed knockout percentage. A single strong hit at the rim can send you out. Move back toward the divider between hits to give yourself room to land. Walking and dashing stop safely at the edge.
+
+Each [ring-out](docs/previews/ring-out.jpg) moves the divider toward the defeated player, up to two steps from center. In 2v2 the whole team gains the tinted band. The bar under the score shows each side’s share of the court. In [individual play](docs/previews/landscape.jpg) only the lines separating the scorer and victim move. Knock a rival out to reclaim ground.
+
+In **90 seconds** mode, the side with the most ring-outs wins. A player returns after two seconds with zero strain and a brief shield. **Last standing** eliminates a player for the rest of the match. A ring-out cancels incoming shots and the eliminated hero’s unfinished wind-ups. Shots they already launched keep flying. The mark switches to a remaining rival.
 
 ## Run locally
 
@@ -42,7 +49,7 @@ See [Mac validation notes](LOCAL-VALIDATION.md), the [team session playbook](Pla
 ## How it works
 
 - [arena.js](public/arena.js) maps world coordinates to the screen and back. It constrains movement to a disk and each player's remaining territory. Flick's carrom disc reflects off the curved rim.
-- [game.js](public/game.js) runs the same 60 Hz movement, bots, powers and scoring in offline practice and on the multiplayer server. [server.js](server.js) validates inputs and owns room and match state. Clients predict their own motion between server updates.
+- [game.js](public/game.js) runs the same 60 Hz movement, bots, powers and scoring in offline practice and on the multiplayer server. Tune `attacks` for individual powers, `rules` for Brace, strain and recovery, and `groundStep` in arena.js for territory. [server.js](server.js) validates inputs and owns room and match state. Clients predict their own motion between server updates.
 - [client.js](public/client.js) connects input, the lineup, room controls and the scoreboard. [art.js](public/art.js) caches stonework and animated character frames and draws the arena, powers and hit effects.
 - [bundle.js](bundle.js) embeds the scripts, fonts and three WebP images in the offline HTML. The checked-in images are ready to use. To regenerate the art from the project root with an existing `@napi-rs/canvas` installation (tested with 0.1.100), run `node tools/art/valley.cjs` followed by `node tools/art/portraits.cjs`. Rebuild the HTML and restart the server after edits.
 

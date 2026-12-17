@@ -1,26 +1,51 @@
 // Circular world in ground units. u crosses the team line, v runs along it.
-export const radius=500, limit=450, margin=40, strip=145, depth=.68
+export const radius=500, limit=450, margin=40, depth=.68
 const angle=.58, nx=Math.cos(angle), ny=-Math.sin(angle)
 export function world(u,v){return {x:nx*u-ny*v,y:ny*u+nx*v}}
 export function lanes({x,y}){return {u:nx*x+ny*y,v:-ny*x+nx*y}}
-export function spawn(i){return world(i<2?-212:212,i%2?183:-183)}
-export const front=hits=>margin+strip*Math.min(hits,2)
+// The target lines move one notch per knockout. Both posts stay on the rim.
+export const groundStep=86, maxGround=2*groundStep
+export function courtState(){return {u:0,v:0,goalU:0,goalV:0}}
+export const half=i=>i<2?-1:1
+export const row=i=>i%2?1:-1
+export function shiftCourt(g,du,dv){
+ const c=g.court
+ const cap=v=>Math.min(maxGround,Math.max(-maxGround,v))
+ c.goalU=cap(c.goalU+groundStep*du)
+ if(g.mode==='solo')c.goalV=cap(c.goalV+groundStep*dv)
+}
+export function slideCourt(c,dt){
+ const speed=groundStep*dt/.65
+ const approach=(v,to)=>v+Math.max(-speed,Math.min(speed,to-v))
+ c.u=approach(c.u,c.goalU)
+ c.v=approach(c.v,c.goalV)
+}
+export function posts(c,cross){
+ const offset=cross?c.v:c.u
+ const edge=Math.sqrt(radius**2-offset**2)
+ return [-edge,edge].map(t=>cross?world(t,offset):world(offset,t))
+}
+export function spawn(i,c={u:0,v:0}){
+ return world(half(i)*212+c.u*.5,row(i)*183+c.v*.58)
+}
 
-// Clamp in the rotated basis. At the ends of a chord the rim must not push
-// the player back across a divider or into territory they have already lost.
-export function constrain(mode,p){
- const sign=p.i<2?-1:1, side=p.i%2?1:-1
- const minU=front(p.hits), minV=mode==='solo'?margin:0
- let {u,v}=lanes(p)
- const dir=mode==='solo'?side:Math.sign(v)||1
- u=Math.max(minU,sign*u)
- v=Math.max(minV,dir*v)
+// Clamp in the player's own axes. A retreating divider can move past center.
+// During a hit only, leave the rim open so the impulse can carry a hero out.
+export function constrain(mode,p,c,bound=limit){
+ const a=half(p.i),b=row(p.i)
+ const minU=margin+a*c.u, minV=mode==='solo'?margin+b*c.v:-Infinity
+ const local=lanes(p)
+ let u=Math.max(minU,a*local.u),v=Math.max(minV,b*local.v)
  const length=Math.hypot(u,v)
- if(length>limit){
-  u=Math.min(Math.sqrt(limit**2-minV**2),Math.max(minU,u*limit/length))
-  v=Math.sqrt(Math.max(0,limit**2-u**2))
+ if(length>bound){
+  u*=bound/length;v*=bound/length
+  if(u<minU){
+   u=minU;v=Math.sign(v)*Math.sqrt(bound**2-u**2)
+  }else if(v<minV){
+   v=minV;u=Math.sign(u)*Math.sqrt(bound**2-v**2)
+  }
  }
- Object.assign(p,world(sign*u,dir*v))
+ Object.assign(p,world(a*u,b*v))
 }
 export function project(view,p){
  return {x:view.cx+view.scale*p.x,y:view.cy+view.scale*depth*p.y}

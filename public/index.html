@@ -23,13 +23,14 @@
 </div></footer>
 </main>
 <section id="match" aria-label="Match" hidden>
- <canvas id="court" tabindex="0" aria-label="Monsoon Heights arena. Arrows or WASD to move, Z to switch targets, X to attack and Shift to dash."></canvas>
- <div id="hud"><div class="side" id="left"></div><div id="clock"><span id="timer"></span><div id="scores"></div></div><div class="side" id="right"></div></div>
+ <canvas id="court" tabindex="0" aria-label="Monsoon Heights arena. Arrows or WASD to move, Z to switch targets, X to attack, C to brace and Shift to dash."></canvas>
+ <div id="hud"><div class="side" id="left"></div><div id="clock"><span id="timer"></span><div id="scores"></div><div id="ground" aria-label="Court share"></div></div><div class="side" id="right"></div></div>
  <span id="markName" role="status"></span>
  <div id="out" role="status" hidden></div>
  <div id="controls">
   <div id="stick" aria-label="Movement stick"><div id="thumb"></div></div>
   <div id="actions">
+   <button id="brace" aria-label="Brace" aria-keyshortcuts="C"><svg viewBox="0 0 24 24"><path d="M12 2L21 5V11Q21 18 12 22Q3 18 3 11V5Z"/><path d="M8 11L11 14 16 9"/></svg>Brace<small>C</small></button>
    <button id="target" aria-label="Cycle target" aria-keyshortcuts="Z"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M1 12h6m10 0h6M12 1v6m0 10v6"/></svg>Target<small>Z</small></button>
    <button class="key" id="dash" aria-label="Echo Dash"><svg viewBox="0 0 40 40"><path d="M6 6L20 20 6 34 14 34 28 20 14 6ZM20 6L34 20 20 34 27 34 40 20 27 6Z"/></svg>Dash<small>Shift</small></button>
    <button class="key" id="fire" aria-label="Attack" aria-keyshortcuts="X"><svg viewBox="0 0 40 40"><path d="M19 1H35L23 16H33L6 39 16 23H6Z"/></svg>Attack<small>X</small></button>
@@ -46,11 +47,12 @@
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
  <div class="row"><h2 id="guideTitle">How to play</h2><button data-close aria-label="Close guide">×</button></div>
- <p><b>Defend your ground.</b> Find the YOU marker. Each hit closes one strip of your court. Three hits send you out. Only powers cross the gold divider.</p>
- <p><b>Move.</b> Use WASD, arrows or the left stick. Partners share a half. Individual players defend one sector each.</p>
+ <p><b>Defend your ground.</b> Find the YOU marker. Hits raise your strain %. Higher strain sends you farther. A hit over the rim knocks you out. Move back toward the divider to leave room behind you.</p>
+ <p><b>Move.</b> Use WASD, arrows or the left stick. Only attacks cross the gold lines. Each ring-out shifts the divider in the scorer’s favor, up to two steps from center. In individual play, only lines between the two rivals move.</p>
  <p><b>Choose a rival.</b> The gold arrow and portrait frame mark your target. Press Z or Target to switch, or tap a rival. Your choice stays until you switch or that rival goes out.</p>
  <p><b>Attack.</b> Press X or Attack to fire. Hold to repeat. Each shot follows the rival marked when you fired. Other players can’t take the hit. A temporary shield can absorb it.</p>
- <p><b>Echo Dash.</b> Use Shift or Dash to burst away. Your echo stops one shot for 0.8 seconds, even one aimed at a teammate. Metro goes through it. Watch the button rims for cooldowns.</p>
+ <p><b>Brace.</b> When Brace lights up, press C or tap Brace. For 0.6 seconds you move slowly and can’t fire or dash. The first hit adds about half the strain and pushes half as far. You can still fall. Brace recharges in 2.2 seconds.</p>
+ <p><b>Echo Dash.</b> Use Shift or Dash to burst away. Your echo stops one shot for 0.8 seconds, even one aimed at a teammate. Metro goes through it. Watch the button edges for cooldowns.</p>
  <p><b>Win.</b> In a timed match each ring-out earns one point and players return after two seconds. Last standing has no returns. Ties are draws. Escape pauses practice.</p>
 </dialog>
 <script type="module" src="client.js"></script></body></html>

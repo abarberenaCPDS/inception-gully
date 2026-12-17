@@ -6,6 +6,19 @@ Double-click [Gully Storm.html](Gully%20Storm.html) for practice with three bots
 
 Stop a Terminal session with Control-C. Restart after source changes because the server loads files into memory at launch. Each restart creates new room links. Keep both links out of Git.
 
+## Brace and moving territory · v1.3.0
+
+Verified locally on December 16, 2026 with Node.js 26.13.1 and Chromium 151.0.7922.34. Two `npm run build` runs produced SHA-256 `e669cb88fbcc9a56ee263a55798b6c31f2089dbbc7f484e83c5ea343087fd2b1`. The server returned every file in `public/` byte for byte. Both servers used loopback only.
+
+The supplied recording shows the divider sliding after a fall around 8.5–9.3 seconds and a long launch around 34.6 seconds. Those observations informed the motion. The formulas, timings and Brace are Gully Storm design choices. Higher strain increases the distance of the next shove. A player must actually cross the rim during recoil to score a ring-out for their attacker. The first step takes 0.65 seconds and changes the 2v2 court split from 50/50 to about 61/39. The second takes it to about 71/29. Scoring in the other direction reclaims space.
+
+- `npm test` passed 22 checks. They include bracing against all eight powers, surviving a hit at the edge, falling at high strain despite a brace, Flick’s rebound, simultaneous eliminations, reclaiming ground and movement as the divider passes center.
+- `node scrimmage.js` completed 128 scripted bot matches. Each formation had 4 draws in 32 timed matches. Median last-standing durations were 23.8 seconds for pairs and 23.1 for individual play. Timed solo ring-outs ranged from 36 for Yorker to 71 for Dhol. Human balance still needs testing.
+- Network-disabled practice passed for all eight heroes, both win conditions, pause, resume, rematch and return to lineup. Emulated touch at 390 × 844 and 844 × 390 passed direct selection, cycling, simultaneous movement, attack and dash, and Brace. The [12.5-second practice replay](docs/previews/ground-play.mp4) uses scripted keyboard inputs at 1280 × 800 and 20 fps. Watch Yorker brace for +7% around 1.8 seconds, take +14% around 3 seconds and send Dhol over the rim at 9.5 seconds.
+- Four isolated browser sessions, two desktop and two emulated phones, joined the same WebSocket room. The host used Z, X and Z to switch away from Patang during Chamak’s wind-up. Patang tapped Brace and all four sessions saw 7% strain. A later ring-out moved the divider by 86 units for all clients. Timed 2v2 ended 15–13 for Blaze and Patang won individual last standing. Final states matched across all four sessions. Partner rotation, readiness, disconnect and rejoin passed.
+
+Physical phones, Safari gameplay and US–India timing remain unverified. The button’s arrival cue is an estimate. The server checks the actual Brace window on contact.
+
 ## Target selection · v1.2.0
 
 Verified on December 16, 2026 with Chromium 151 and Node.js 26.13.1. Two offline builds produced SHA-256 `e3ae17e11a5499225e5bfcee876b3edc8af7bc356f0c7f479d5315db487a2794`.

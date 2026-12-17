@@ -141,8 +141,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
 .panel{display:flex;align-items:stretch}
 .panel.down{opacity:.52;filter:saturate(.35)}
 .panel.marked{outline:2px solid #ffcf51;outline-offset:1px}
-.panel.marked .info:before{content:'';position:absolute;top:50%;right:10%;width:calc(var(--cell)*.21);aspect-ratio:1;background:#ffcf51;clip-path:polygon(0 0,50% 20%,100% 0,50% 100%);transform:translateY(-35%)}
-#right .panel.marked .info:before{right:auto;left:10%}
+.panel.marked .face:after{content:'';position:absolute;bottom:3%;left:4%;width:32%;height:28%;background:#ffcf51;clip-path:polygon(0 0,50% 20%,100% 0,50% 100%)}
 #markName{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
 .panel .face{width:var(--cell);height:var(--cell);border:2px solid var(--team)}
 .panel .face:before{width:169%;top:50%;transform:translate(-50%,-37%)}
@@ -150,10 +149,16 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
 #right .panel{flex-direction:row-reverse;text-align:right}
 #right .bars{justify-content:flex-end}
 .player{font:700 clamp(12px,1.6vh,16px)/1 Barlow;letter-spacing:1.55px;text-transform:uppercase;color:var(--team)}
-.score{font:calc(var(--cell)*.47)/.92 Display}
-.bars{display:flex;gap:4px}
-.bars i{background:var(--team);width:25%;height:6px;transform:skew(-12deg)}
-.bars i.lost{background:#444557}
+.stats{display:flex;justify-content:space-between;align-items:baseline;line-height:1}
+#right .stats{flex-direction:row-reverse}
+.score{font:700 clamp(10px,1.45vh,14px)/1 Barlow;color:var(--team)}
+.strain{font:calc(var(--cell)*.42)/.95 Display}
+.risk .strain{color:#ff9165}
+.bars{height:5px;background:linear-gradient(to right,#ffb456 var(--strain),#514957 0);transform:skew(-12deg)}
+.risk .bars{background:linear-gradient(to right,#ff714a var(--strain),#514957 0)}
+#right .bars{transform:scaleX(-1) skew(12deg)}
+#ground{margin:6px auto 0;height:5px;background:linear-gradient(to right,#3ebfff var(--share),#ff7356 0);position:relative}
+#ground:before{content:'';position:absolute;left:50%;width:2px;inset-block:-2px;background:#ffedcc}
 #clock{position:absolute;left:50%;transform:translateX(-50%);padding:7px 24px 9px;text-align:center;border:1px solid var(--gold);color:var(--cream)}
 #timer{font:clamp(32px,5vh,54px)/1 Display;display:block;font-variant-numeric:tabular-nums}
 #scores{white-space:pre;margin-top:4px;color:var(--gold);font:700 clamp(13px,2.1vh,21px)/1 Barlow;letter-spacing:2px}
@@ -174,7 +179,12 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
 .key:after{inset:5px;background:radial-gradient(ellipse at top,#383346,#141422);z-index:-1;box-shadow:inset 0 0 0 2px #10101b}
 .key svg{width:36%;stroke:none;fill:var(--rim)}
 #actions #dash{--size:92px;--rim:var(--blue)}
-#actions #target{position:absolute;bottom:calc(var(--size) + 14px);right:0;padding:9px 14px;font-size:19px}
+#actions :is(#target,#brace){position:absolute;bottom:calc(var(--size) + 14px);width:calc(50% - 4px);height:44px;padding:3px;gap:4px;font-size:19px}
+#actions #target{right:0}
+#actions #brace{left:0;color:#86f7e3;--cd:0%}
+#brace:after{content:'';position:absolute;bottom:0;left:0;height:3px;width:calc(100% - var(--cd));background:#82f3d7}
+#actions #brace.active{background:#116957;color:white;border-color:#b7ffde}
+#actions #brace.incoming{background:#8dfde4;color:#102635;border-color:white;box-shadow:0 0 0 2px #123944,0 0 16px 5px #69f9d4b3}
 #actions .key:active{transform:scale(.94)}
 .message{display:grid;position:absolute;inset:0;place-items:center;z-index:8;text-align:center}
 .message p{margin:14px 0 20px}
@@ -184,7 +194,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
  #stick,#actions{bottom:max(70px,env(safe-area-inset-bottom) + 58px)}
  #actions{--size:94px;right:max(16px,env(safe-area-inset-right));gap:9px}
  #actions #dash{--size:80px}
- #actions #target{font-size:17px;bottom:calc(var(--size) + 10px);padding:9px 15px}
+ #actions :is(#target,#brace){font-size:16px;bottom:calc(var(--size) + 10px)}
  .bottom{bottom:max(14px,env(safe-area-inset-bottom));left:max(15px,env(safe-area-inset-left))}
  #stick{width:clamp(93px,29vw,135px);height:clamp(93px,29vw,135px);left:max(15px,env(safe-area-inset-left))}
  #match #leave{font-size:16px;padding:8px 14px}
@@ -193,12 +203,12 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
  #hud{inset:max(9px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) auto max(8px,env(safe-area-inset-left));--cell:clamp(41px,12.3vw,64px)}
  .side{gap:4px}.info{padding:4px 6px;width:clamp(58px,18vw,90px)}
  .player{font-size:clamp(9px,2.7vw,14px);letter-spacing:.5px}
- .score{font-size:calc(var(--cell)*.44)}.bars i{height:4px}.bars{gap:3px}
+ .score{font-size:clamp(7px,2vw,10px)}.strain{font-size:calc(var(--cell)*.37)}.bars{height:4px}#ground{height:3px;margin-top:4px}
  #clock{padding:5px 9px 7px}#timer{font-size:clamp(26px,7.7vw,38px)}#scores{font-size:13px;letter-spacing:1px}
  #out{font-size:clamp(24px,7.8vw,40px)}
 }
 @media(orientation:portrait) and (max-height:770px),(max-width:365px){
- #actions{--size:82px}#actions #dash{--size:70px}#actions #target{font-size:16px;padding:8px 11px}
+ #actions{--size:82px}#actions #dash{--size:70px}#actions :is(#target,#brace){font-size:15px;gap:2px}
  #stick,#actions{bottom:max(60px,env(safe-area-inset-bottom) + 46px)}
 }
 @media(orientation:landscape) and (max-height:540px){
@@ -206,7 +216,9 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
  #timer{font-size:24px}#clock{padding:2px 10px 4px}#scores{margin-top:1px;font-size:12px}
  #out{font-size:22px}
  #actions{--size:78px;flex-direction:column-reverse;gap:10px;bottom:max(12px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right))}
- #actions #target{position:static;font-size:15px;padding:9px}
+ #actions :is(#target,#brace){font-size:15px;width:80px;height:40px}
+ #actions #target{position:static}
+ #actions #brace{left:-87px;bottom:0}
  #actions #dash{--size:69px}
  #stick{width:92px;height:92px;bottom:max(57px,env(safe-area-inset-bottom) + 46px)}
  .bottom{bottom:max(8px,env(safe-area-inset-bottom))}.keyboard,#actions small{display:none}

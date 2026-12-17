@@ -1,10 +1,11 @@
-import {make,tick,move,cooldown,heroes,rules,paint,clamp,points,sides,cycleTarget,lock} from './game.js'
+import {make,tick,move,cooldown,heroes,rules,paint,clamp,points,sides,cycleTarget,lock,settle,braceThreat} from './game.js'
+import {radius} from './arena.js'
 import {render,pickTarget} from './art.js'
 const $=s=>document.querySelector(s)
 const court=$('#court'),picker=$('#picker'),guide=$('#guide')
 const online=/^#(host|join)=/.test(location.hash)&&location.protocol!=='file:'
 let mode='duo',rule='time',g,me=0,room,socket,playing=false,ended=false,wait=0,paused=false
-let keys=new Set(),touch={x:0,y:0},pin=-1,jump=false,tap=false,tapPin=-1,fire=false,frameTime=0,balance=0
+let keys=new Set(),touch={x:0,y:0},pin=-1,brace=false,jump=false,tap=false,tapPin=-1,fire=false,frameTime=0,balance=0
 const tell=msg=>{$('#note').textContent=msg;$('#note').hidden=!msg}
 function send(m){if(socket?.readyState===1)socket.send(JSON.stringify(m))}
 const practice=[0,2,4,1]
@@ -86,7 +87,7 @@ function setup(){
   b.setAttribute('aria-pressed',b.dataset.mode===mode||b.dataset.rule===rule)
   b.disabled=online&&(!room||me!==0)
  }
- $('#objective').textContent=(mode==='duo'?'Share a half. ':'Defend your sector. ')+(rule==='time'?'Three hits earn a point.':'Three hits and you’re out. Last '+(mode==='duo'?'team':'hero')+' wins.')
+ $('#objective').textContent=rule==='time'?'Knock rivals off the rim to score and gain ground.':'Hold your ground. Last '+(mode==='duo'?'team':'hero')+' standing wins.'
  cards()
  if(picker.open)describe()
  if(!room)return
@@ -112,7 +113,7 @@ $('#copy').onclick=async()=>{
  catch{n.textContent=room.invite}
 }
 function wipe(){
- keys.clear();fire=tap=jump=false;touch={x:0,y:0};$('#thumb').style.transform=''
+ keys.clear();fire=tap=jump=brace=false;touch={x:0,y:0};$('#thumb').style.transform=''
 }
 function view(on){
  wipe();playing=on;ended=paused=false;pin=-1;balance=0
@@ -164,8 +165,9 @@ function pressAttack(){
 window.addEventListener('keydown',e=>{
  if(!playing||ended||e.metaKey||e.ctrlKey||e.altKey)return
  if(e.code==='Escape'&&!e.repeat)pause()
- if(paused||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyZ','KeyX'].includes(e.code))return
+ if(paused||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyZ','KeyX','KeyC'].includes(e.code))return
  e.preventDefault();keys.add(e.code)
+ if(e.code==='KeyC'&&!e.repeat)brace=true
  if(e.code==='KeyZ'&&!e.repeat)cycle()
  if(!e.repeat&&e.code.startsWith('Shift'))jump=true
  if(!e.repeat&&e.code==='KeyX')pressAttack()
@@ -175,9 +177,9 @@ const held=(...a)=>a.some(k=>keys.has(k))?1:0
 function input(){
  return {x:clamp(touch.x+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),-1,1),
  y:clamp(touch.y+held('KeyS','ArrowDown')-held('KeyW','ArrowUp'),-1,1),
- fire:fire||tap||keys.has('KeyX'),tap,dash:jump,pin:tap?tapPin:pin}
+ fire:fire||tap||keys.has('KeyX'),tap,dash:jump,brace,pin:tap?tapPin:pin}
 }
-for(const id of ['fire','dash','stick']){
+for(const id of ['fire','dash','brace','stick']){
  const el=$('#'+id)
  function steer(e){
    const r=el.getBoundingClientRect(),x=e.clientX-r.x-r.width/2,y=e.clientY-r.y-r.height/2,k=Math.max(25,Math.hypot(x,y))
@@ -187,6 +189,7 @@ for(const id of ['fire','dash','stick']){
  el.onpointerdown=e=>{
    e.preventDefault();el.setPointerCapture(e.pointerId)
    if(id==='fire'){fire=true;pressAttack()}
+   if(id==='brace')brace=true
    if(id==='dash')jump=true
    if(id==='stick')steer(e)
  }
@@ -213,13 +216,12 @@ function createHud(){
  $('#left').replaceChildren();$('#right').replaceChildren()
  panels=g.p.map(p=>{
   const item=el('div','panel'),info=el('div','info'),label=el('div','player',heroes[p.id].name)
-  const score=el('strong','score'),bars=el('div','bars')
+  const stats=el('div','stats'),score=el('span','score'),strain=el('strong','strain'),bars=el('div','bars')
   item.style.setProperty('--team',paint(g.mode,p.i))
-  for(let i=0;i<3;i++)bars.append(el('i',''))
-  info.append(label,score,bars)
+  stats.append(strain,score);info.append(label,stats,bars)
   item.append(face(p.id),info)
   $(p.i<2?'#left':'#right').append(item)
-  return {item,score,bars}
+  return {item,strain,score,bars}
  })
 }
 function setText(node,value){if(node.textContent!==value)node.textContent=value}
@@ -230,17 +232,30 @@ function hud(){
  const total=t=>timed?points(g,t):g.p.filter(q=>q.team===t&&!q.out).length
  setText($('#scores'),mode==='duo'?total(0)+'  –  '+total(1):timed?'POINTS':'SOLO')
  for(const p of g.p){
-  const {item,score,bars}=panels[p.i]
+  const {item,strain,score,bars}=panels[p.i]
   item.classList.toggle('down',!!p.out)
   item.classList.toggle('marked',p.i===pin)
-  setText(score,p.out?(p.out<0?'OUT':Math.ceil(p.out)+'s'):String(p.score))
-  for(let i=0;i<3;i++)bars.children[i].classList.toggle('lost',i<p.hits)
+  setText(strain,p.out?(p.out<0?'OUT':Math.ceil(p.out)+'s'):p.strain+'%')
+  setText(score,p.score+' KO')
+  item.classList.toggle('risk',p.strain>=65)
+  bars.style.setProperty('--strain',Math.min(p.strain,100)+'%')
+ }
+ const meter=$('#ground')
+ meter.hidden=mode!=='duo'
+ if(!meter.hidden){
+  // Exact area of the circular segment on Tide's side.
+  const d=g.court.u/radius
+  const share=.5+(Math.asin(d)+d*Math.sqrt(1-d*d))/Math.PI
+  meter.style.setProperty('--share',share*100+'%')
  }
  const fx=g.fx.find(f=>f.victim!=null)??g.fx.find(f=>f.owner!=null)
  const event=fx?.victim!=null?heroes[g.p[fx.victim].id].name+' is out':fx?heroes[g.p[fx.owner].id].name+' · Save!':''
  const message=wait>0?'Ready · '+Math.ceil(wait/1000):event||(g.time<.72?'Play!':g.p[me].out<0?'Out · Watching':'')
  $('#out').hidden=!message;setText($('#out'),message)
  const p=g.p[me]
+ $('#brace').classList.toggle('incoming',braceThreat(g,p))
+ $('#brace').classList.toggle('active',p.brace>0)
+ $('#brace').style.setProperty('--cd',p.braceCd/rules.braceCooldown*100+'%')
  $('#dash').style.setProperty('--cd',p.dash/rules.dashCooldown*100+'%')
  $('#fire').style.setProperty('--cd',p.cd/cooldown[p.id]*100+'%')
  setText($('#markName'),pin<0?'':'Targeting '+heroes[g.p[pin].id].name)
@@ -256,7 +271,7 @@ function predicted(t){
  for(let i=0;i<history.length;i++){
    const h=history[i]
    const duration=Math.max(0,((history[i+1]?.at??t)-h.at)/1000-(ack===h.seq?since:0))
-   if(duration>0)move(g,copy,{...h,dash:h.seq!==ack&&h.dash},Math.min(.16,duration),true)
+   if(duration>0)move(g,copy,{...h,brace:h.seq!==ack&&h.brace,dash:h.seq!==ack&&h.dash},Math.min(.16,duration),true)
  }
  return {...g,p:g.p.map(q=>q===p?copy:q)}
 }
@@ -264,24 +279,31 @@ function draw(t){
  requestAnimationFrame(draw)
  if(!playing||paused||ended)return
  const dt=Math.max(0,Math.min(.1,(t-frameTime)/1000));frameTime=t
+ if(g.winner!==null){
+   // Let the last exit play on this client after the server stops sending frames.
+   if(rule==='last'&&g.fx.some(f=>f.victim!=null)){
+     settle(g,dt);hud();render(court,{...g,shots:[]},me,-1)
+   }else end()
+   return
+ }
  if(online){
    refreshTarget()
    const m={t:'input',...input()},v=JSON.stringify(m)
-   if(t-prevSend>=80||v!==lastPayload||m.dash||m.tap){
+   if(t-prevSend>=80||v!==lastPayload||m.dash||m.tap||m.brace){
      m.seq=++serial;send(m);prevSend=t;lastPayload=v
      if(!wait){history.push({...m,at:t});if(history.length>30)history.shift()}
    }
    if(t-pingTime>1500){pingTime=t;send({t:'ping',at:t})}
-   tap=jump=false
+   tap=jump=brace=false
  }else if(wait>0)wait-=dt*1000
  else{
    balance+=dt
-   while(balance>=1/60){tick(g,[input()]);tap=jump=false;balance-=1/60}
+   while(balance>=1/60){tick(g,[input()]);tap=jump=brace=false;balance-=1/60}
  }
  if(!online)refreshTarget()
  hud()
  render(court,online?predicted(t):g,me,pin)
- if(g.winner!==null)end()
+
 }
 if(online){
  $('#go').disabled=true;tell('Joining the room…')

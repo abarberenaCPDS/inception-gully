@@ -65,7 +65,7 @@ sockets.on('connection',(ws,request)=>{
     // paired with the target the player saw when pressing Attack.
     const pin=Number.isInteger(m.pin)?m.pin:-1
     ws.u={x:axis(m.x),y:axis(m.y),fire:!!m.fire||!!ws.u.tap,dash:!!m.dash||!!ws.u.dash,
-     pin:ws.u.tap?ws.u.pin:pin,tap:!!m.tap||!!ws.u.tap}
+     brace:!!m.brace||!!ws.u.brace,pin:ws.u.tap?ws.u.pin:pin,tap:!!m.tap||!!ws.u.tap}
     ws.last=Date.now()
    }
    return
@@ -104,7 +104,7 @@ setInterval(()=>{
   while(debt>=1/60){
    const input=seats.map(w=>Date.now()-w.last>700?{}:w.u)
    tick(match,input)
-   for(const w of seats){w.u.dash=false;w.u.tap=false;w.since=(w.since||0)+1/60}
+   for(const w of seats){w.u.dash=false;w.u.brace=false;w.u.tap=false;w.since=(w.since||0)+1/60}
    debt-=1/60
   }
  }
