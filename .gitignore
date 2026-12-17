@@ -1,5 +1,11 @@
 node_modules/
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
 .DS_Store
+Thumbs.db
+Desktop.ini
 npm-debug.log*
 
 .terraform/
@@ -8,6 +14,11 @@ npm-debug.log*
 *.tfvars.json
 *.tfplan
 *.tfbackend
+.terraform.tfstate.lock.info
+terraform.rc
+.terraformrc
+crash.*.log
 .env
 .env.*
+!.env.example
 crash.log

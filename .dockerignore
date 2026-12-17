@@ -1,8 +1,12 @@
 **
 !public/
-!public/**
+!public/*.js
+!public/index.html
+!public/style.css
+!public/*.ttf
+!public/*.webp
 !assets/
-!assets/**
+!assets/*-OFL.txt
 !docs/
 !docs/previews/
 !docs/previews/arena.jpg

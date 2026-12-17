@@ -1,16 +1,29 @@
-# Gully Storm · Monsoon Heights
+# :cloud_with_lightning_and_rain: Gully Storm · Monsoon Heights
 
-**v1.4.0 · Abe’s Arcade** — Run `npm run build` and `npm run arcade` to preview the public practice site at [localhost](http://127.0.0.1:8080/). For Windows and Mac setup, Docker, Terraform, and GitHub releases, see [Deployment](docs/DEPLOYMENT.md). Private multiplayer still runs separately with `npm start`.
+[![Latest release](https://img.shields.io/github/v/release/abarberenaCPDS/inception-gully?sort=semver&label=release)](https://github.com/abarberenaCPDS/inception-gully/releases/latest)
+[![Arcade CI](https://github.com/abarberenaCPDS/inception-gully/actions/workflows/arcade.yml/badge.svg?branch=main)](https://github.com/abarberenaCPDS/inception-gully/actions/workflows/arcade.yml)
+[![Node.js 24](https://img.shields.io/badge/Node.js-24-339933)](package.json)
+[![SemVer 2.0.0](https://img.shields.io/badge/SemVer-2.0.0-blue)](https://semver.org/)
+
+**[Play Gully Storm](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/gully-storm/)** · [Abe’s Arcade](https://abe-arcade.blueglacier-8ff0d289.westus2.azurecontainerapps.io/) · [Release notes](https://github.com/abarberenaCPDS/inception-gully/releases/latest)
 
 Four players compete in an elevated stone arena, in pairs or individually. Choose from eight heroes. Build up a rival’s strain, knock them over the rim and claim more of the court. Only powers cross the gold dividers.
 
-## Choose your lineup
+## :video_game: Choose a mode
+
+| Mode | Players | How to start |
+| --- | --- | --- |
+| Public practice | You and three bots | Open the game link above on a phone or computer. |
+| Offline practice | You and three bots | Open [Gully Storm.html](Gully%20Storm.html) from your local copy. No installation required. |
+| Private multiplayer | One host and three guests | Run `npm start` for a local rehearsal or follow the [remote hosting guide](START%20HERE.md#host-the-four-person-session). |
+
+## :busts_in_silhouette: Choose your lineup
 
 Click any portrait in practice to change that hero. Each card opens an [eight-hero picker](docs/previews/picker.jpg) with the move, weakness and counter. In a room, choose your own hero and ready up. The host sets the formation and win condition.
 
 ![Practice lineup on a desktop and portrait phone](docs/previews/lineup.jpg)
 
-## Play
+## :joystick: Controls
 
 Find **YOU**. Move with WASD, the arrows or the left stick. The gold arrow, ring and portrait frame mark one opponent. You start with the nearest rival.
 
@@ -23,7 +36,7 @@ Find **YOU**. Move with WASD, the arrows or the left stick. The gold arrow, ring
 
 ![Brace on desktop and phone, with extra ground won by Tide on desktop](docs/previews/arena.jpg)
 
-## Holding ground
+## :trophy: Hold ground and win
 
 The percentage by each portrait shows strain. Higher strain makes the next hit push farther. There is no fixed knockout percentage. A single strong hit at the rim can send you out. Move back toward the divider between hits to give yourself room to land. Walking and dashing stop safely at the edge.
 
@@ -31,28 +44,42 @@ Each [ring-out](docs/previews/ring-out.jpg) moves the divider toward the defeate
 
 In **90 seconds** mode, the side with the most ring-outs wins. A player returns after two seconds with zero strain and a brief shield. **Last standing** eliminates a player for the rest of the match. A ring-out cancels incoming shots and the eliminated hero’s unfinished wind-ups. Shots they already launched keep flying. The mark switches to a remaining rival.
 
-## Run locally
+## :computer: Run locally
 
-Double-click **Gully Storm.html** in Finder to practice offline with three bots. No installation is needed for practice.
-
-For a four-player rehearsal from a fresh Git clone, use a current Node.js LTS and run these commands in the project folder.
+Use Node.js 24 and npm. From the repository root on Windows or macOS, install dependencies, run the tests and rebuild the standalone game.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm test
 npm run build
-npm start
 ```
 
-Open the host URL printed in Terminal, then open the local invite in three other tabs. Stop the server with Control-C. Keep room links private.
+- `npm run arcade` previews the public practice site at [localhost:8080](http://127.0.0.1:8080/).
+- `npm start` opens a private room on port 3000. Open the host URL printed in your terminal, then open the local invite in three other tabs. Keep both links private.
+- `node scrimmage.js` runs 128 bot matches across both formations and win conditions.
+- `npm run doctor` checks local tools and cloud sign-ins. Practice works without Azure or GitHub credentials.
+
+Stop either server with Ctrl+C. Rebuild the bundle after browser edits and restart the server to pick up changes.
 
 See [Mac validation notes](LOCAL-VALIDATION.md), the [team session playbook](Playbook.pdf) and the [hosting guide](START%20HERE.md#host-the-four-person-session) for the remote playtest.
 
-## How it works
+## :gear: How it works
 
 - [arena.js](public/arena.js) maps world coordinates to the screen and back. It constrains movement to a disk and each player's remaining territory. Flick's carrom disc reflects off the curved rim.
 - [game.js](public/game.js) runs the same 60 Hz movement, bots, powers and scoring in offline practice and on the multiplayer server. Tune `attacks` for individual powers, `rules` for Brace, strain and recovery, and `groundStep` in arena.js for territory. [server.js](server.js) validates inputs and owns room and match state. Clients predict their own motion between server updates.
 - [client.js](public/client.js) connects input, the lineup, room controls and the scoreboard. [art.js](public/art.js) caches stonework and animated character frames and draws the arena, powers and hit effects.
 - [bundle.js](bundle.js) embeds the scripts, fonts and three WebP images in the offline HTML. The checked-in images are ready to use. To regenerate the art from the project root with an existing `@napi-rs/canvas` installation (tested with 0.1.100), run `node tools/art/valley.cjs` followed by `node tools/art/portraits.cjs`. Rebuild the HTML and restart the server after edits.
+
+## :rocket: Releases and deployment
+
+Use [Semantic Versioning](https://semver.org/) for the package and release tags. Starting from `1.4.0`, a compatible bug fix becomes `1.4.1`, a compatible feature becomes `1.5.0`, and a breaking change becomes `2.0.0`.
+
+1. Run `npm version patch --no-git-tag-version` with `patch`, `minor` or `major` as appropriate. Commit both package files and the rebuilt game if it changed.
+2. Push to `main` and check [GitHub Actions](.github/workflows/arcade.yml). CI checks the bundle, tests, Terraform and Docker image.
+3. Publish a stable GitHub release tagged `vMAJOR.MINOR.PATCH` matching the package version, such as `v1.4.0`. The workflow publishes the tested image, updates Azure Container Apps and verifies the live revision.
+
+See [Deployment](docs/DEPLOYMENT.md) for Docker, Terraform state, Azure access and rollback.
+
+## :art: Design references
 
 See the [design brief](docs/Gully-Storm-Mac-Layout.md), [original rooftop](docs/Gully-Storm-Court.png) and [v1.0 court readability study](studies/court-readability/README.md) for the visual history. The four [reference screenshots](docs/references/) informed the composition. All playable art is original.
