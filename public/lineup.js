@@ -1,7 +1,7 @@
 // Shared by the local lineup and the room server.
 export function nametag(raw){
   if(typeof raw!=='string')return ''
-  const name=raw.normalize('NFC').replace(/[\p{C}]/gu,'').trim().replace(/\s+/gu,' ')
+  const name=raw.normalize('NFC').replace(/[\p{C}\p{Default_Ignorable_Code_Point}\u2800]/gu,'').trim().replace(/\s+/gu,' ')
   if(!/[\p{L}\p{N}\p{So}]/u.test(name)||name.length>16)return ''
   return name
 }

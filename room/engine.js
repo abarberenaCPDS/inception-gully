@@ -42,7 +42,12 @@ function startPlayer(w,i){
  send(w,{t:'start',i,mode,rule,members:roster(),g:match,wait:Math.max(0,start-performance.now())})
 }
 let mode='duo',rule='time',match=null,start=0,last=0,debt=0,frame=0
-const send=(ws,o)=>{if(ws.readyState===1&&ws.bufferedAmount<64000)ws.send(JSON.stringify(o))}
+function send(ws,o){
+ if(ws.readyState!==1)return
+ if(ws.bufferedAmount>512000){ws.terminate();return}
+ if(ws.bufferedAmount>=64000&&o.t==='frame'&&o.g.winner===null)return
+ ws.send(JSON.stringify(o))
+}
 function lobby(message=''){
  const members=roster()
  seats.forEach((w,i)=>{if(w)send(w,{t:'lobby',i,mode,rule,members,message,
@@ -96,7 +101,8 @@ sockets.on('connection',(ws,request)=>{
    if(match){
      const j=seats.findIndex((w,n)=>w&&(n===0?m.key===host:m.key===invite&&m.resume===w.resume))
      const old=seats[j]
-     if(!old||active(old)||Date.now()>old.until){
+     if(active(old)){ws.close(1013,'Seat still connected. Please retry.');return}
+     if(!old||Date.now()>old.until){
        ws.close(1008,'Match in progress. Wait for the next round.');return
      }
      clearTimeout(timeout)

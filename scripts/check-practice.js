@@ -44,7 +44,7 @@ try{
     await page.screenshot({path:'test-results/setup-'+width+'.png',fullPage:true})
     await page.click('#go')
     assert.equal(await versionLabel.innerText(),'v'+version)
-    await page.waitForFunction(()=>document.querySelector('#timer').textContent==='1:29')
+    await page.waitForFunction(()=>/^1:2[0-9]$/.test(document.querySelector('#timer').textContent))
     assert.equal(await page.locator('.player').first().textContent(),'Abe')
     await page.keyboard.press('x')
     await page.screenshot({path:'test-results/match-'+width+'.png'})

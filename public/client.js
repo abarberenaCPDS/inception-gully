@@ -365,7 +365,7 @@ function draw(t){
    // Let the last exit play on this client after the server stops sending frames.
    if(rule==='last'&&g.fx.some(f=>f.victim!=null)){
      settle(g,dt);hud();render(court,{...g,shots:[]},me,-1)
-   }else end()
+   }else {hud();end()}
    return
  }
  if(online){
@@ -423,7 +423,7 @@ function connect(){
   }
   if(m.t==='pong'){
     const ms=Math.max(0,performance.now()-m.at)
-    roundTrip=roundTrip?.75*roundTrip+.25*ms/1000:ms/1000
+    roundTrip=roundTrip ? .75*roundTrip+.25*ms/1000 : ms/1000
     $('#latency').textContent=Math.round(ms)+' ms'
   }
   if(m.t==='frame'){
@@ -436,7 +436,7 @@ function connect(){
   if(playing&&!reconnectUntil)reconnectUntil=Date.now()+58000
   room=null;view(false);nickname.disabled=false;$('#lobby').hidden=true;$('#qrDialog').close()
   $('#go').disabled=false;$('#goLabel').textContent='Retry';setup()
-  if(Date.now()<reconnectUntil&&e.code===1006){
+  if(Date.now()<reconnectUntil&&[1006,1013].includes(e.code)){
     tell('Disconnected. A bot is covering your seat. Reconnecting…')
     retryTimer=setTimeout(connect,Math.min(4000,800*2**retries++))
     return

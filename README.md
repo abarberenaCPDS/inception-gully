@@ -72,6 +72,7 @@ npm run build
 - `npm start` opens a private room on port 3000. Open the host URL printed in your terminal, then open the local invite in three other tabs. Keep both links private.
 - `node scrimmage.js` runs 128 bot matches across both formations and win conditions.
 - `npm run test:practice` exercises the offline game at four viewport sizes in installed Chrome. Set `BROWSER_CHANNEL=chromium` for Playwright Chromium. Captures go to `test-results/`.
+- `npm run test:room -- --jitter` checks room access, simulated delay, touch input and reconnects. Append `--full` to compare the final scoreboard in all four browsers.
 - `npm run doctor` checks local tools and cloud sign-ins. Practice works without Azure or GitHub credentials.
 
 Stop either server with Ctrl+C. Rebuild the bundle after browser edits and restart the server to pick up changes.

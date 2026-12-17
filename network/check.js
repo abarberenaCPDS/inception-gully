@@ -28,6 +28,7 @@ function region(name,url){
     return name+' ('+label+') '+Object.entries(metrics).map(([k,v])=>k+' '+v).join(', ')
   }
   return {
+    connecting:()=>socket.readyState===WebSocket.CONNECTING,
     sample(){
       if(socket.readyState===WebSocket.OPEN){
         sent.set(count,performance.now())
@@ -59,7 +60,11 @@ $('start').onclick=async()=>{
     for(const [name,url] of Object.entries(config)){
       probes.push(region(name,url||location.origin.replace(/^http/,'ws')+'/probe'))
     }
-    await new Promise(resolve=>setTimeout(resolve,1500))
+    // Allow cold regional probes to wake up within the 30-second socket window.
+    for(let i=0;i<24&&probes.some(p=>p.connecting());i++){
+      $('status').textContent='Connecting to regions… '+Math.ceil((24-i)/4)+' s'
+      await new Promise(resolve=>setTimeout(resolve,250))
+    }
     const start=performance.now()
     function frame(){if(active){frames++;requestAnimationFrame(frame)}}
     frame()

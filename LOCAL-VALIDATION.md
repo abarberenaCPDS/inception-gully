@@ -1,4 +1,15 @@
-# Gully Storm on the Mac
+# Gully Storm validation
+
+## Current Windows and Mac checks
+
+Run `npm ci --ignore-scripts --no-audit --no-fund`, `npm run build` and `npm test` with Node 24 or newer. Install Chrome for the browser checks.
+
+- `npm run test:practice` opens the offline file with all networking blocked and checks the nametag, randomized heroes, audio settings and version in four viewports.
+- `npm run test:room -- --jitter --full` runs isolated host and guest contexts. One touch viewport gets synthetic 200 to 260 ms round trips. Compare final scores, reload during play, and check the two-player bot lineup. Omit `--full` for a short run.
+- `node scripts/check-network.js` exercises 80 loopback probes.
+- `node scripts/check-room.js --live` opens and closes an Azure room using the owner's GitHub CLI account. Run between team sessions. Keep links out of recordings and logs.
+
+These checks emulate phone input. See [remaining field checks](docs/ROADMAP.md) for the physical device and cross-country session. Historical Mac evidence follows.
 
 ## Play locally
 

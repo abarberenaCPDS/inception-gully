@@ -80,19 +80,31 @@ try{
   if(process.argv.includes('--jitter')){
     await guest.waitForFunction(()=>parseInt(document.querySelector('#latency').textContent)>=180)
     await guest.keyboard.down('ArrowUp')
-    await guest.keyboard.press('c')
-    await guest.waitForSelector('#brace.active')
+    await guest.tap('#brace')
+    await guest.waitForFunction(()=>parseFloat(document.querySelector('#brace').style.getPropertyValue('--cd'))>0)
     await guest.keyboard.up('ArrowUp')
     console.log('Simulated delayed movement and server-confirmed Brace passed')
   }
   const lists=await Promise.all(pages.map(p=>p.locator('.player').allTextContents()))
   for(const list of lists)assert.deepEqual(list,lists[0])
-  await guest.reload()
+  await guest.reload().catch(()=>{throw Error('Rejoin navigation failed')})
   await host.waitForFunction(()=>[...document.querySelectorAll('.player')].some(n=>n.textContent.startsWith('Bot ·')))
   await guest.click('#go')
   await guest.waitForSelector('#court',{state:'visible'})
   await host.waitForFunction(()=>[...document.querySelectorAll('.player')].some(n=>n.textContent==='சென்னை'))
   assert.equal((await guest.locator('.player').allTextContents()).includes('சென்னை'),true)
+  if(process.argv.includes('--full')){
+    await guest.tap('#fire')
+    await host.keyboard.down('x')
+    const final=await Promise.all(pages.map(async p=>{
+      await p.waitForSelector('.message:not([hidden])',{timeout:135000})
+      assert.match(await p.textContent('#summary'),/Session/)
+      return [await p.textContent('#headline'),await p.textContent('#scores'),await p.locator('.score').allTextContents()]
+    }))
+    await host.keyboard.up('x')
+    for(const result of final)assert.deepEqual(result,final[0])
+    console.log('Four-player final score matched',final[0])
+  }
   await host.click('#leave')
   await guest.waitForSelector('.portrait')
   await guest.close()

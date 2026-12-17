@@ -52,4 +52,6 @@ Main pushes and pull requests run checks. Publishing a stable GitHub release bui
 
 If verification fails, restore the previous digest using `az containerapp update -g rg-abe-arcade -n abe-arcade --image PREVIOUS_IMAGE_WITH_DIGEST`. Run the smoke script with the previous SHA. Before retiring the app, remove its DNS records to avoid a dangling CNAME.
 
+The v1.7.0 rollback rehearsal used `ghcr.io/abarberenacpds/inception-gully@sha256:d1d5710c382400780a5e0a7a5ec98e966c27b59a656d165c5a80e2e39f9ead9c` from Azure revision 0000007. Local Docker passed the smoke test for commit `59a450f5ab86e3f1fe41ec2a728aa4092629e766`. Live traffic remained on the active Azure revision.
+
 A bootstrap-v* tag also publishes a tested image without updating Azure. Reserve these tags for initial setup or recovery.

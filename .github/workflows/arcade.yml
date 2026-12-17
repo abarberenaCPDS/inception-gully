@@ -23,6 +23,11 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build && git diff --exit-code -- "Gully Storm.html"
       - run: npm test
+      - name: Exercise offline practice and delayed multiplayer in Chrome
+        run: |
+          npm run test:practice
+          npm run test:room -- --jitter
+          node scripts/check-network.js
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.17.3

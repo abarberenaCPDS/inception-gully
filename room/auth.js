@@ -25,6 +25,8 @@ export function authorizer(){
         return (await r.json()).workflow_runs
       })
     }
-    return (await pending).some(r=>eligible(r,key))
+    const ok=(await pending).some(r=>eligible(r,key))
+    if(ok)pending=null
+    return ok
   }
 }

@@ -7,7 +7,7 @@ import {smoothFrame,tick,make,heroes,rules,points,cycleTarget,lock,move,attacks,
 
 const idle=()=>[{},{},{},{}]
 test('names must be visible and randomized seats preserve human choices',()=>{
-  for(const invalid of ['','   ','\u200b',null,123,'abcdefghijklmnopq'])assert.equal(nametag(invalid),'')
+  for(const invalid of ['','   ','\u200b','\u3164','\u2800',null,123,'abcdefghijklmnopq'])assert.equal(nametag(invalid),'')
   assert.equal(nametag('  ரவி  '),'ரவி')
   assert.deepEqual(fillHeroes([5,null,0,null],()=>0),[5,1,0,2])
   assert.deepEqual(fillHeroes([5,null,0,null],()=>.99),[5,7,0,6])
