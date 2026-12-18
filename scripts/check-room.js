@@ -6,6 +6,12 @@ import assert from 'node:assert/strict'
 import {arcade} from '../arcade.js'
 
 const live=process.argv.includes('--live')
+const delayArg=process.argv.find(arg=>arg.startsWith('--rtt-ms='))
+const rtt=delayArg?Number(delayArg.slice('--rtt-ms='.length)):0
+const jitter=process.argv.includes('--jitter')
+if(delayArg&&(!Number.isInteger(rtt)||rtt<20||rtt>1000||jitter))throw Error('Use --rtt-ms=20 through --rtt-ms=1000 without --jitter')
+const delayed=jitter||rtt>0
+let moved=false,braceSent=false,braceConfirmed=false
 let server,url
 if(live){
   const output=execFileSync(process.execPath,['scripts/host.js'],{encoding:'utf8',timeout:190000})
@@ -22,15 +28,26 @@ let host
 async function join(link,name,width=1280,height=800){
   const context=await browser.newContext({viewport:{width,height},hasTouch:width<1000})
   const page=await context.newPage()
-  if(process.argv.includes('--jitter')&&width===390){
+  if(delayed&&width===390){
     await page.routeWebSocket('**/game',socket=>{
       const upstream=socket.connectToServer()
-      // Simulate an ordered path with 200–260 ms round trips and variable delays.
+      let seat,spawn
+      // Preserve frame order and observe movement in authoritative snapshots.
       function pipe(source,target){
         let last=0,n=0
         source.onMessage(message=>{
+          if(source===socket&&!braceSent)braceSent=JSON.parse(message).brace===true
+          if(source===upstream&&(!moved||!braceConfirmed)){
+            const m=JSON.parse(message)
+            if(m.t==='start'){seat=m.i;spawn=m.g.p[seat]}
+            if(m.t==='frame'&&spawn){
+              const p=m.g.p[seat]
+              moved ||= Math.hypot(p.x-spawn.x,p.y-spawn.y)>1
+              braceConfirmed ||= p.braceCd>0
+            }
+          }
           const now=performance.now()
-          last=Math.max(last,now+100+(n++*13%31))
+          last=Math.max(last,now+(jitter?100+(n++*13%31):rtt/2))
           setTimeout(()=>target.send(message),last-now)
         })
       }
@@ -80,12 +97,17 @@ try{
   await host.click('#go',{timeout:10000})
   await Promise.all(pages.map(p=>p.waitForSelector('#court',{state:'visible'})))
   await Promise.all(pages.map(p=>p.waitForFunction(()=>/^1:2[0-9]$/.test(document.querySelector('#timer').textContent))))
-  if(process.argv.includes('--jitter')){
-    await guest.waitForFunction(()=>parseInt(document.querySelector('#latency').textContent)>=180)
+  if(delayed){
+    await guest.bringToFront()
+    await guest.waitForFunction(min=>parseInt(document.querySelector('#latency').textContent)>=min,(rtt||200)*.9)
+    console.log('Delayed guest browser RTT',await guest.textContent('#latency'))
     await guest.keyboard.down('ArrowUp')
     await guest.tap('#brace')
-    await guest.waitForFunction(()=>parseFloat(document.querySelector('#brace').style.getPropertyValue('--cd'))>0)
+    await guest.waitForFunction(()=>parseFloat(document.querySelector('#brace').style.getPropertyValue('--cd'))>0,null,{timeout:10000})
+      .catch(()=>{throw Error('Brace HUD timeout '+JSON.stringify({moved,braceSent,braceConfirmed}))})
     await guest.keyboard.up('ArrowUp')
+    assert.ok(moved,'Guest movement missing from server snapshots')
+    assert.ok(braceSent&&braceConfirmed,'Missing Brace input or server acknowledgement')
     console.log('Simulated delayed movement and server-confirmed Brace passed')
   }
   // A random opening hit can put this guest in recoil, which legitimately blocks Brace.

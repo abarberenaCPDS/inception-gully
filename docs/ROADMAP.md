@@ -10,7 +10,7 @@
 
 ## Team playtest · v1.9.0
 
-1. Before the call, open the [connection check](https://play.abeisonai.dev/network/) on the device you will use. Select your city. Keep the tab visible, then copy the report. If a region still says Connecting or Partial, wait a minute and rerun until all three report Complete with 80 replies. Repeat during Teams audio. Mark screen sharing separately.
+1. Before the call, run the same connection check on each device you will use. Open the browser directly on the phone or computer. If you also use Windows 365 or Azure Virtual Desktop, record that run separately. It measures the remote browser’s network path and excludes input and display delay between you and the remote desktop. Select your city, keep the tab visible and copy the report once every region shows Complete with 80 replies. Repeat during Teams audio. Mark screen sharing separately.
 2. The owner runs `npm run host` and opens the link privately. Share only the guest QR or invitation. Include a physical phone and a computer. Everyone enters a distinct nametag and checks the version.
 3. Start a 90-second 2v2 match. Try attack, target switch, dash and Brace. Check whether movement jumps or a timely Brace feels late. Compare winner, team score and individual KOs on all screens.
 4. During the next round, reload one guest tab. Rejoin in that same tab within 60 seconds. Check that a bot covers the seat, then the original name, hero and score return.
@@ -18,7 +18,7 @@
 
 Copy this row per player. Keep invitation URLs, QR images and credentials out of the notes.
 
-| City | Device and browser | Teams and sharing | Region report | Movement, attack and Brace | Score and rejoin | Issues to reproduce |
+| City | Device, browser and local or remote session | Teams and sharing | Region report | Movement, attack and Brace | Score and rejoin | Issues to reproduce |
 | --- | --- | --- | --- | --- | --- | --- |
 | | | | | | | |
 
