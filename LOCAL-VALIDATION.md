@@ -7,6 +7,7 @@ Run `npm ci --ignore-scripts --no-audit --no-fund`, `npm run build` and `npm tes
 - `npm run test:practice` opens the offline file with all networking blocked and checks the nametag, randomized heroes, audio settings and version in four viewports.
 - `npm run test:room -- --jitter --full` runs isolated host and guest contexts. One touch viewport gets synthetic 200 to 260 ms round trips. Compare final scores, reload during play, and check the two-player bot lineup. Omit `--full` for a short run.
 - Use `npm run test:room -- --rtt-ms=328 --full` to add a fixed 164 ms in each direction for the portrait guest. This stresses a sustained slow path. It cannot reproduce remote display delay, frame pacing on a physical phone or a real distribution of round trips.
+- Run `npx playwright install webkit` once, then `npm run test:room -- --webkit-guests --full` for a Chrome host, one Chrome guest and two touch viewports running WebKit. Record physical Safari and Android Chrome tests separately.
 - `node scripts/check-network.js` exercises 80 loopback probes.
 - `node scripts/check-room.js --live` opens and closes an Azure room using the owner's GitHub CLI account. Run between team sessions. Keep links out of recordings and logs.
 

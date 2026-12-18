@@ -1,4 +1,4 @@
-import {chromium} from 'playwright'
+import {chromium,webkit} from 'playwright'
 import {once} from 'node:events'
 import {randomBytes} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
@@ -23,10 +23,12 @@ if(live){
   url='http://127.0.0.1:'+server.address().port+'/room/#host='+key
 }
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
+let mobile
 const errors=[]
 let host
 async function join(link,name,width=1280,height=800){
-  const context=await browser.newContext({viewport:{width,height},hasTouch:width<1000})
+  const engine=mobile&&width<1000?mobile:browser
+  const context=await engine.newContext({viewport:{width,height},hasTouch:width<1000})
   const page=await context.newPage()
   if(delayed&&width===390){
     await page.routeWebSocket('**/game',socket=>{
@@ -64,6 +66,7 @@ async function join(link,name,width=1280,height=800){
   return page
 }
 try{
+  if(process.argv.includes('--webkit-guests'))mobile=await webkit.launch()
   host=await join(url,'Host test')
   if(!await host.isVisible('#copy'))throw Error(await host.textContent('#note'))
   assert.ok(!host.url().includes('#host='))
@@ -159,6 +162,7 @@ try{
     await host.click('#closeRoom')
     await host.waitForSelector('#nickname:enabled')
   }
+  await mobile?.close()
   await browser.close()
   server?.close()
 }
