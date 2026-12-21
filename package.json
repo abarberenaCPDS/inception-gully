@@ -1,6 +1,6 @@
 {
   "name": "gully-storm",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Four-player monsoon arena and offline practice",
   "main": "server.js",
   "scripts": {

@@ -11,7 +11,7 @@ Run `npm ci --ignore-scripts --no-audit --no-fund`, `npm run build` and `npm tes
 - `node scripts/check-network.js` exercises 80 loopback probes.
 - `node scripts/check-room.js --live` opens and closes an Azure room using the owner's GitHub CLI account. Run between team sessions. Keep links out of recordings and logs.
 
-These checks emulate phone input. See [remaining field checks](docs/ROADMAP.md) for the physical device and cross-country session. Historical Mac evidence follows.
+These checks emulate phone input. Use the [playtest checklist](PLAYTEST.md#checklist) and [private feedback template](PLAYTEST.md#feedback-template) for the physical device and cross-country session. Historical Mac evidence follows.
 
 ## Play locally
 

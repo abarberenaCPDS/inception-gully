@@ -9,9 +9,13 @@
 
 Four players compete in an elevated stone arena, in pairs or individually. Choose from eight heroes. Build up a rival’s strain, knock them over the rim and claim more of the court. Only powers cross the gold dividers.
 
+## :clipboard: Run a team playtest
+
+Open **[PLAYTEST.md](PLAYTEST.md)** for hosting, QR invites, the 30-minute agenda, controls, the reconnect drill and a [feedback template](PLAYTEST.md#feedback-template). Record the version shown on each screen.
+
 ## :satellite: Check your connection
 
-**Release hold** · Stay on v1.9.0 until the team playtest. **Deferred TODO** · Collect Irvine with Teams and Chennai with Teams off and on and compare regions. Use the [team playtest checklist](docs/ROADMAP.md#team-playtest--v190).
+Keep v1.9.0 live until the team playtest. Compare matching Irvine and Chennai runs on local devices. Record virtual desktop sessions separately. See the [release plan](docs/ROADMAP.md).
 
 Open the [connection check](https://play.abeisonai.dev/network/) on your playing device. Keep the page visible for the entire test. Copy one report before joining Teams and one with Teams audio active. Compare the highest player P95 and jitter across regions with complete results. Treat a disconnected or partial run as a reason to retest. Browser refresh rate is measured on the test page, outside a match.
 
@@ -77,7 +81,7 @@ npm run build
 
 Stop either server with Ctrl+C. Rebuild the bundle after browser edits and restart the server to pick up changes.
 
-See [Mac validation notes](LOCAL-VALIDATION.md), the [team session playbook](Playbook.pdf) and the [hosting guide](START%20HERE.md#host-the-four-person-session) for the remote playtest.
+See [Windows and Mac validation](LOCAL-VALIDATION.md) for automated checks and [Start here](START%20HERE.md#host-the-four-person-session) for first-time setup.
 
 ## :gear: How it works
 
@@ -88,11 +92,11 @@ See [Mac validation notes](LOCAL-VALIDATION.md), the [team session playbook](Pla
 
 ## :rocket: Releases and deployment
 
-Use [Semantic Versioning](https://semver.org/) for the package and release tags. Starting from `1.4.0`, a compatible bug fix becomes `1.4.1`, a compatible feature becomes `1.5.0`, and a breaking change becomes `2.0.0`.
+Use [Semantic Versioning](https://semver.org/) for the package and release tags. The v1.9.1 source patch includes the playtest guide and a rebuilt offline game. The deployed version stays at v1.9.0 during the [release hold](docs/ROADMAP.md).
 
 1. Run `npm version patch --no-git-tag-version` with `patch`, `minor` or `major` as appropriate. Commit both package files and the rebuilt game if it changed.
 2. Push to `main` and check [GitHub Actions](.github/workflows/arcade.yml). CI checks the bundle, tests, Terraform and Docker image.
-3. Publish a stable GitHub release tagged `vMAJOR.MINOR.PATCH` matching the package version, such as `v1.4.0`. The workflow publishes the tested image, updates Azure Container Apps and verifies the live revision.
+3. Publish a stable GitHub release tagged `vMAJOR.MINOR.PATCH` matching the package version, such as `v1.9.0`. The workflow publishes the tested image, updates Azure Container Apps and verifies the live revision.
 
 See [Deployment](docs/DEPLOYMENT.md) for Docker, Terraform state, Azure access and rollback.
 

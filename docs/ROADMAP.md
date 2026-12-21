@@ -4,23 +4,13 @@
 
 ## Open follow-ups
 
-- [ ] **Deferred by Abe** · Collect Irvine with Teams audio and Chennai with Teams off and on. Compare P95, jitter and unanswered probes before deciding whether to move the West US 2 server. Include this item in future progress reports. [Connection check](https://play.abeisonai.dev/network/)
+- [ ] Compare matched Irvine and Chennai reports before and during Teams audio. Separate virtual desktops from local browsers and note screen sharing. Review P95, jitter and unanswered probes before moving the server.
 - [ ] Verify a real US and India match on physical phones and computers with voice and optional screen sharing. Record movement, attack and Brace feel, scores and reconnects.
 - [x] Confirm play.abeisonai.dev DNS and bind HTTPS.
 
 ## Team playtest · v1.9.0
 
-1. Before the call, run the same connection check on each device you will use. Open the browser directly on the phone or computer. If you also use Windows 365 or Azure Virtual Desktop, record that run separately. It measures the remote browser’s network path and excludes input and display delay between you and the remote desktop. Select your city, keep the tab visible and copy the report once every region shows Complete with 80 replies. Repeat during Teams audio. Mark screen sharing separately.
-2. The owner runs `npm run host` and opens the link privately. Share only the guest QR or invitation. Include a physical phone and a computer. Everyone enters a distinct nametag and checks the version.
-3. Start a 90-second 2v2 match. Try attack, target switch, dash and Brace. Check whether movement jumps or a timely Brace feels late. Compare winner, team score and individual KOs on all screens.
-4. During the next round, reload one guest tab. Rejoin in that same tab within 60 seconds. Check that a bot covers the seat, then the original name, hero and score return.
-5. Try individual Last standing with two or three people. Check elimination, watching, session totals and returning to the room. Close the room afterward.
-
-Copy this row per player. Keep invitation URLs, QR images and credentials out of the notes.
-
-| City | Device, browser and local or remote session | Teams and sharing | Region report | Movement, attack and Brace | Score and rejoin | Issues to reproduce |
-| --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
+Use [PLAYTEST.md](../PLAYTEST.md) for hosting, invitations, session checks and the [feedback template](../PLAYTEST.md#feedback-template). Record the version shown in the live room. The v1.9.1 source and offline patch does not change the deployed room.
 
 ## Irvine baseline
 

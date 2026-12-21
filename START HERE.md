@@ -6,6 +6,8 @@ Open [practice](https://play.abeisonai.dev/gully-storm/) or double-click **Gully
 
 ## Host the four-person session
 
+Keep [PLAYTEST.md](PLAYTEST.md) open during the call. It includes the QR steps, controls, 30-minute agenda and feedback form.
+
 1. The owner installs Node.js 24 and GitHub CLI, signs in with `gh auth login` and runs `npm ci --ignore-scripts --no-audit --no-fund` in the repository.
 2. Run `npm run host`. Open the private host link within ten minutes. Keep this link to yourself, including during screen sharing.
 3. Enter a nametag and use **Copy team invite** or **QR code** to invite one to three guests. Anyone with the guest link can take an open seat. Guests only need a browser and a unique nametag.
