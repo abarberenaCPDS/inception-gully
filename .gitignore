@@ -8,6 +8,11 @@ Thumbs.db
 Desktop.ini
 npm-debug.log*
 
+# PowerPoint owner files and local presentation build output
+/.az204-work/
+~$*.[pP][pP][tT]*
+.~lock.*.pptx#
+
 .terraform/
 *.tfstate*
 *.tfvars

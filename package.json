@@ -11,6 +11,7 @@
     "share": "node server.js --share",
     "arcade": "node arcade.js",
     "doctor": "node scripts/doctor.js",
+    "sync:check": "node scripts/check-sync.js",
     "test:room": "node scripts/check-room.js",
     "test:practice": "node scripts/check-practice.js"
   },

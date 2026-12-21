@@ -2,6 +2,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/abarberenaCPDS/inception-gully?sort=semver&label=release)](https://github.com/abarberenaCPDS/inception-gully/releases/latest)
 [![Arcade CI](https://github.com/abarberenaCPDS/inception-gully/actions/workflows/arcade.yml/badge.svg?branch=main)](https://github.com/abarberenaCPDS/inception-gully/actions/workflows/arcade.yml)
+[![Desktop sync](https://github.com/abarberenaCPDS/inception-gully/actions/workflows/sync.yml/badge.svg?branch=main)](https://github.com/abarberenaCPDS/inception-gully/actions/workflows/sync.yml)
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-339933)](package.json)
 [![SemVer 2.0.0](https://img.shields.io/badge/SemVer-2.0.0-blue)](https://semver.org/)
 
@@ -10,6 +11,8 @@
 Four players compete in an elevated stone arena, in pairs or individually. Choose from eight heroes. Build up a rival’s strain, knock them over the rim and claim more of the court. Only powers cross the gold dividers.
 
 ## :clipboard: Run a team playtest
+
+**[Team presentation](docs/My%20Journey%20to%20AZ-204%20-%20Team%20Session.pptx)** · [20-second gameplay recording](docs/previews/practice-v1.9.1.mp4)
 
 Open **[PLAYTEST.md](PLAYTEST.md)** for hosting, QR invites, the 30-minute agenda, controls, the reconnect drill and a [feedback template](PLAYTEST.md#feedback-template). Record the version shown on each screen.
 
@@ -39,7 +42,7 @@ Run **npm run host** with the owner’s GitHub CLI login. Open the private host 
 
 Enter a required nametag of up to 16 characters. Each human needs a distinct name. Select a portrait in practice. Your partner and opponents start with random heroes. **Shuffle bots** keeps your hero. Picking a bot’s hero swaps your two heroes. Use the team list to change any seat or open **Hero info** for the move, weakness and counter. In a room, choose your own hero and ready up. The host sets the formation and win condition.
 
-![Practice lineup on a desktop and portrait phone](docs/previews/lineup.jpg)
+![Eight-hero lineup with your team and opponents in v1.9.1](docs/previews/lineup-v1.9.1.png)
 
 ## :joystick: Controls
 
@@ -50,9 +53,9 @@ Find **YOU**. Move with WASD, the arrows or the left stick. The gold arrow, ring
 - **C** or **Brace** softens one hit. When **YOU** and the button turn mint green, press once. You get 0.6 seconds to catch the blow. It adds about half the strain and pushes half as far. You slow down and cannot start another attack or dash while bracing. The bar refills in 2.2 seconds.
 - **Shift** or **Dash** leaves an echo for 0.8 seconds that absorbs one shot, including a teammate’s incoming shot. Metro’s bolt pierces echoes. Brace works against all eight powers.
 
-[Watch 12 seconds of practice](docs/previews/ground-play.mp4). See the timing cue and Brace at about 1.5 seconds, then watch Dhol go over the rim and the gold divider slide at 9.5 seconds.
+[Watch 20 seconds of v1.9.1 practice](docs/previews/practice-v1.9.1.mp4). Follow the gold marker and watch how strain changes during the rally.
 
-![Brace on desktop and phone, with extra ground won by Tide on desktop](docs/previews/arena.jpg)
+![Monsoon Heights arena during v1.9.1 practice](docs/previews/arena-v1.9.1.png)
 
 ## :trophy: Hold ground and win
 
@@ -61,6 +64,29 @@ The percentage by each portrait shows strain. Higher strain makes the next hit p
 Each [ring-out](docs/previews/ring-out.jpg) moves the divider toward the defeated player, up to two steps from center. In 2v2 the whole team gains the tinted band. The bar under the score shows each side’s share of the court. In [individual play](docs/previews/landscape.jpg) only the lines separating the scorer and victim move. Knock a rival out to reclaim ground.
 
 In **90 seconds** mode, the side with the most ring-outs wins. A player returns after two seconds with zero strain and a brief shield. **Last standing** eliminates a player for the rest of the match. A ring-out cancels incoming shots and the eliminated hero’s unfinished wind-ups. Shots they already launched keep flying. The mark switches to a remaining rival.
+
+## :arrows_counterclockwise: Switch between Windows and Mac
+
+GitHub `main` is the shared baseline. Open PowerShell in `D:\src\inception-gully` on ROG750 or Terminal in `/Users/abe/src/abeisonai-dev/Gully-Storm-Mac` on the Mac.
+
+**Before starting**, save and close PowerPoint. Run `git status -sb` and confirm you are on `main`. Preserve any changes or conflicting untracked files before continuing. With a clean checkout, run these commands one at a time. Stop if either fails.
+
+```sh
+git pull --ff-only origin main
+npm run sync:check
+```
+
+**Before switching computers**, review `git status -sb` and `git diff`. Rebuild and test any game changes. Stage only intended files, review `git diff --cached`, commit and push to `origin main`. Run `npm run sync:check` again and check [GitHub Actions](https://github.com/abarberenaCPDS/inception-gully/actions).
+
+The check needs Git, Node.js 24 and network access. It reads GitHub's current `main` directly, checks the branch and working tree, verifies the deck, three media files and offline HTML byte-for-byte, checks package versions and rebuilds in memory. It never pulls, pushes or rewrites files. Ignored files and unsaved edits on another computer are outside its scope.
+
+If commits differ, run `git fetch origin main` and `git log --left-right --oneline HEAD...origin/main`. Review local commits before integrating. A failed fast-forward needs review. Avoid force resets.
+
+## :file_folder: Maintain presentation assets
+
+Keep one team deck at `docs/My Journey to AZ-204 - Team Session.pptx`. Generate drafts, frames and alternate decks in a sibling folder outside the checkout. Archive superseded local copies there before syncing. PowerPoint lock files and the old `.az204-work/` directory are ignored.
+
+Name captures `arena-vX.Y.Z.png`, `lineup-vX.Y.Z.png` and `practice-vX.Y.Z.mp4` under `docs/previews/`. When replacing a set, update the links here and `capture` in [the verifier](scripts/check-sync.js). Open the deck in PowerPoint, play slide 4 and review slides 5 and 6 and the speaker notes. Keep the [earlier recording](docs/previews/ground-play.mp4) and [historical screenshots](LOCAL-VALIDATION.md) for comparison.
 
 ## :computer: Run locally
 

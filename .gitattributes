@@ -4,3 +4,6 @@
 *.tf text eol=lf
 *.yml text eol=lf
 assets/*.txt text eol=lf
+*.pptx binary
+*.png binary
+*.mp4 binary
