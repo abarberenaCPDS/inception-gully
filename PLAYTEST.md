@@ -2,7 +2,7 @@
 
 **30 minutes · 2 to 4 people · Irvine and Chennai · West US 2**
 
-The hosted playtest uses **v1.9.0**. The v1.9.1 offline build is for solo practice.
+Use **v1.10.0** for the hosted playtest and offline practice. Confirm the version on the lineup screen.
 
 **Host shortcut** · `npm run host` → **Open room** → **QR code** or **Copy team invite** → guests **Ready up** → **Start match**.
 
@@ -36,16 +36,18 @@ On macOS, open Terminal in your repository folder and run `npm run host`. The ow
 
 ## Controls
 
-> Knock rivals over the rim. Hits build strain, so the next impact pushes farther. Find **YOU**, follow the gold target marker and press **Brace** when the cue turns mint green.
+> Knock rivals over the rim. Hits build strain, so the next impact pushes farther. Find **YOU**, follow the gold target marker and hold **Shield** when the cue turns mint green. Release to attack or dash.
 
 | Action | Computer | Phone |
 | --- | --- | --- |
 | Move | WASD or arrows | Left stick |
 | Attack | X, hold to repeat | Attack, hold to repeat |
-| Brace against one hit | C, press once | Brace |
+| Shield | Hold C | Hold Shield |
 | Echo Dash | Shift | Dash |
 | Pick a rival | Click rival | Tap rival |
 | Cycle targets | Z | Target |
+
+Repeated hits weaken the shield. Two seconds without a hit restore it. Raising it just before impact earns a perfect block. Dash to dodge a shot or reduce a late hit.
 
 ## Agenda
 
@@ -62,7 +64,7 @@ On macOS, open Terminal in your repository folder and run `npm run host`. The ow
 
 ### Connection and results
 
-- [ ] Note each player's in-game latency in milliseconds. Record sudden jumps, freezes, teleporting, delayed shots or a well-timed Brace that felt late.
+- [ ] Note each player's in-game latency in milliseconds. Record sudden jumps, freezes, teleporting, delayed shots or a well-timed block that felt late.
 - [ ] Compare the winner, team scores and each player's knockouts across all screens. Check wins, losses and draws after returning to the room.
 - [ ] If everyone agrees, repeat a round with Teams screen sharing. Record any difference in responsiveness.
 
@@ -70,13 +72,13 @@ On macOS, open Terminal in your repository folder and run `npm run host`. The ow
 
 - [ ] Try portrait and landscape. Check stick reach, button spacing, simultaneous actions, accidental browser gestures and readability of names and scores.
 - [ ] Can players identify their partner, rivals and current target? Is defending fair? Which heroes feel too strong or weak? Is 90 seconds enough?
-- [ ] Listen for attack, hit, Brace and result cues. Can everyone hear the conversation in Meeting Mode? Which sounds are distracting or missing?
+- [ ] Listen for attack, hit, shield and result cues. Can everyone hear the conversation in Meeting Mode? Which sounds are distracting or missing?
 
 ### Reconnect and finish
 
 - [ ] During a match, note one guest's hero and score. Have that guest **reload the same tab**. Verify a bot takes over and everyone else keeps playing.
 - [ ] Rejoin within **60 seconds** using the same tab. Check the original nametag, seat, hero and continuing score, including any points the bot earned.
-- [ ] Select **Return to room** after the match. Save feedback, then select **Close room** and confirm. Session totals disappear. Rooms expire after 90 minutes and a deployment can interrupt play.
+- [ ] Keep playing through ring-outs. After the round, the winner selects **Return to room**. When both winning teammates are connected, the first selects **Ready** and the second selects **Return to room**. The host handles draws and bot victories. Save feedback, then select **Close room** and confirm. Session totals disappear. Rooms expire after 90 minutes and a deployment can interrupt play.
 
 ## Feedback template
 
@@ -107,4 +109,4 @@ For each bug: round and time remaining, device, steps, expected result,
 actual result, how often it happened and optional consented screenshot or clip.
 ```
 
-Use the findings to review region choice, movement and Brace timing, balance, phone controls, sound and reliability before the [v2.0.0 release decision](docs/ROADMAP.md).
+Use the findings to review region choice, movement and shield timing, balance, phone controls, sound and reliability before the [v2.0.0 release decision](docs/ROADMAP.md).

@@ -1,16 +1,16 @@
 # Gully Storm 2.0 release plan
 
-**Release hold** · Keep v1.9.0 as the latest stable release until Abe and the team complete a real cross-country playtest. Keep v2.0.0 unpublished until then.
+**Release hold** · Keep v2.0.0 unpublished until Abe and the team complete a real cross-country playtest.
 
 ## Open follow-ups
 
 - [ ] Compare matched Irvine and Chennai reports before and during Teams audio. Separate virtual desktops from local browsers and note screen sharing. Review P95, jitter and unanswered probes before moving the server.
-- [ ] Verify a real US and India match on physical phones and computers with voice and optional screen sharing. Record movement, attack and Brace feel, scores and reconnects.
+- [ ] Verify a real US and India match on physical phones and computers with voice and optional screen sharing. Record movement, attack and shield feel, scores and reconnects.
 - [x] Confirm play.abeisonai.dev DNS and bind HTTPS.
 
-## Team playtest · v1.9.0
+## Team playtest · v1.10.0
 
-Use [PLAYTEST.md](../PLAYTEST.md) for hosting, invitations, session checks and the [feedback template](../PLAYTEST.md#feedback-template). Record the version shown in the live room. The v1.9.1 source and offline patch does not change the deployed room.
+Use [PLAYTEST.md](../PLAYTEST.md) for hosting, invitations, session checks and the [feedback template](../PLAYTEST.md#feedback-template). Record the version shown in the live room. The v1.10.0 playtest includes held shields, dash dodges, longer exchanges and a celebration at the end of each round.
 
 ## Irvine baseline
 
@@ -40,6 +40,7 @@ Abe’s desktop, 1728 × 994, Teams off, 2026-12-17 07:29 UTC. The diagnostic pa
 | 1.7 | Play with two to four humans. Bots fill empty seats and take over during disconnects. Reclaim a reserved seat and track session results. |
 | 1.8 | Smooth remote movement and improve input and Brace fairness. Keep the server authoritative. |
 | 1.9 | Run real cross-country sessions on phones and computers, including Teams audio and screen sharing. Track results separately from simulated network and viewport tests. |
+| 1.10 | Test the new defenses, knockback and end-of-round flow with the team. |
 | 2.0 | Release the tested multiplayer build and verify the deployed game and rollback path. |
 
 The public arcade runs at https://play.abeisonai.dev. Profiles, historical leaderboards and PWA installation are deferred.

@@ -18,7 +18,7 @@ Open **[PLAYTEST.md](PLAYTEST.md)** for hosting, QR invites, the 30-minute agend
 
 ## :satellite: Check your connection
 
-Keep v1.9.0 live until the team playtest. Compare matching Irvine and Chennai runs on local devices. Record virtual desktop sessions separately. See the [release plan](docs/ROADMAP.md).
+Compare matching Irvine and Chennai runs on local devices. Record virtual desktop sessions separately. See the [release plan](docs/ROADMAP.md).
 
 Open the [connection check](https://play.abeisonai.dev/network/) on your playing device. Keep the page visible for the entire test. Copy one report before joining Teams and one with Teams audio active. Compare the highest player P95 and jitter across regions with complete results. Treat a disconnected or partial run as a reason to retest. Browser refresh rate is measured on the test page, outside a match.
 
@@ -26,7 +26,7 @@ Open the [connection check](https://play.abeisonai.dev/network/) on your playing
 
 [Open Sound Check](https://play.abeisonai.dev/sfx/) or open `sfx/index.html` locally. Compare Courtyard, Arcade and Neon with **A/B/C**. Star one take per cue, then use **My picks** to copy or download your shortlist. Picks stay in this browser and do not override the game mix.
 
-Open **Sound** on the lineup to adjust volume, test Brace or mute all effects. **Meeting Mode** lowers playback to 30% of the chosen volume and filters out distant attacks. Your browser remembers these preferences.
+Open **Sound** on the lineup to adjust volume, test the shield sound or mute all effects. **Meeting Mode** lowers playback to 30% of the chosen volume and filters out distant attacks. Your browser remembers these preferences.
 
 ## :video_game: Choose a mode
 
@@ -46,16 +46,12 @@ Enter a required nametag of up to 16 characters. Each human needs a distinct nam
 
 ## :joystick: Controls
 
-The [local gameplay trial](LOCAL-VALIDATION.md#round-flow) gives every hero about two extra clean hits at spawn. Hold **C** or **Shield** for continuous protection. Repeated hits weaken it. **Shift** or **Dash** dodges for 0.2 seconds and reduces damage for another 0.2 seconds. Ring-outs keep the action moving. At the end of a round, the winner or winning team sends everyone back to the lobby when ready.
-
-### Hosted presentation · v1.9.0
-
 Find **YOU**. Move with WASD, the arrows or the left stick. The gold arrow, ring and portrait frame mark one opponent. You start with the nearest rival.
 
 - **Z** cycles through active rivals. On touch, use **Target** or tap a rival.
 - **X** fires at the marked rival. Hold X or **Attack** to repeat. Each shot follows its original target, even when another rival gets between you.
-- **C** or **Brace** softens one hit. When **YOU** and the button turn mint green, press once. You get 0.6 seconds to catch the blow. It adds about half the strain and pushes half as far. You slow down and cannot start another attack or dash while bracing. The bar refills in 2.2 seconds.
-- **Shift** or **Dash** leaves an echo for 0.8 seconds that absorbs one shot, including a teammate’s incoming shot. Metro’s bolt pierces echoes. Brace works against all eight powers.
+- Hold **C** or **Shield** to block. Repeated hits weaken the shield. Two seconds without a hit restore it. Raise it just before impact for a perfect block. Release to attack or dash.
+- **Shift** or **Dash** dodges for 0.2 seconds, then reduces incoming strain and push by 75% for another 0.2 seconds. The echo can intercept one shot for you or a teammate for 0.8 seconds. Metro’s bolt pierces echoes.
 
 [Watch 20 seconds of v1.9.1 practice](docs/previews/practice-v1.9.1.mp4). Follow the gold marker and watch how strain changes during the rally.
 
@@ -63,11 +59,13 @@ Find **YOU**. Move with WASD, the arrows or the left stick. The gold arrow, ring
 
 ## :trophy: Hold ground and win
 
-The percentage by each portrait shows strain. Higher strain makes the next hit push farther. There is no fixed knockout percentage. A single strong hit at the rim can send you out. Move back toward the divider between hits to give yourself room to land. Walking and dashing stop safely at the edge.
+In [controlled tests](LOCAL-VALIDATION.md#durability), heroes at their starting positions took about two more clean hits in v1.10.0. The percentage by each portrait shows strain. Higher strain makes the next hit push farther. There is no fixed knockout percentage. A single strong hit at the rim can send you out. Move back toward the divider between hits to give yourself room to land. Walking and dashing stop safely at the edge.
 
 Each [ring-out](docs/previews/ring-out.jpg) moves the divider toward the defeated player, up to two steps from center. In 2v2 the whole team gains the tinted band. The bar under the score shows each side’s share of the court. In [individual play](docs/previews/landscape.jpg) only the lines separating the scorer and victim move. Knock a rival out to reclaim ground.
 
 In **90 seconds** mode, the side with the most ring-outs wins. A player returns after two seconds with zero strain and a brief shield. **Last standing** eliminates a player for the rest of the match. A ring-out cancels incoming shots and the eliminated hero’s unfinished wind-ups. Shots they already launched keep flying. The mark switches to a remaining rival.
+
+Ring-outs keep the clock running. At the [end of the round](LOCAL-VALIDATION.md#round-flow), the winning player or team returns everyone to the lobby when ready. The host handles draws and bot victories.
 
 ## :arrows_counterclockwise: Switch between Windows and Mac
 
@@ -122,11 +120,11 @@ See [Windows and Mac validation](LOCAL-VALIDATION.md) for automated checks and [
 
 ## :rocket: Releases and deployment
 
-Use [Semantic Versioning](https://semver.org/) for the package and release tags. The v1.9.1 source patch includes the playtest guide and a rebuilt offline game. The deployed version stays at v1.9.0 during the [release hold](docs/ROADMAP.md).
+Use [Semantic Versioning](https://semver.org/) for the package and release tags. Use v1.10.0 for the team playtest. Keep [v2.0.0 on hold](docs/ROADMAP.md) until the real cross-country session.
 
 1. Run `npm version patch --no-git-tag-version` with `patch`, `minor` or `major` as appropriate. Commit both package files and the rebuilt game if it changed.
 2. Push to `main` and check [GitHub Actions](.github/workflows/arcade.yml). CI checks the bundle, tests, Terraform and Docker image.
-3. Publish a stable GitHub release tagged `vMAJOR.MINOR.PATCH` matching the package version, such as `v1.9.0`. The workflow publishes the tested image, updates Azure Container Apps and verifies the live revision.
+3. Publish a stable GitHub release tagged `vMAJOR.MINOR.PATCH` matching the package version, such as `v1.10.0`. The workflow publishes the tested image, updates Azure Container Apps and verifies the live revision.
 
 See [Deployment](docs/DEPLOYMENT.md) for Docker, Terraform state, Azure access and rollback.
 

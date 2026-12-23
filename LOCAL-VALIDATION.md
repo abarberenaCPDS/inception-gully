@@ -1,8 +1,8 @@
 # Gully Storm validation
 
-## Local gameplay trial · v1.10.0-local.3
+## Gameplay validation · v1.10.0
 
-The hosted presentation stays on v1.9.0. Test these changes in the rebuilt offline file or with `npm start`. Use a fresh server after changing browser sources.
+The v1.10.0 release uses the gameplay tested in v1.10.0-local.3. Test locally in the rebuilt offline file or with `npm start`. Restart the server after changing browser sources.
 
 ### Round flow
 
