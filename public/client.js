@@ -1,21 +1,22 @@
 import {nametag,fillHeroes} from './lineup.js'
-import {smoothFrame,make,tick,move,cooldown,heroes,rules,paint,clamp,points,sides,cycleTarget,lock,settle,braceThreat} from './game.js'
+import {smoothFrame,make,tick,move,cooldown,heroes,rules,paint,clamp,points,sides,cycleTarget,lock,settle,braceThreat,dashPhase,resultSeats} from './game.js'
 import {radius} from './arena.js'
-import {render,pickTarget} from './art.js'
+import {render,pickTarget,shieldColors} from './art.js'
 import {gameAudio} from './audio.js'
 const $=s=>document.querySelector(s)
 const court=$('#court'),picker=$('#picker'),guide=$('#guide')
 const roomKey=location.hash||window.history.state?.roomKey||''
 const online=!!document.querySelector('script[src="client.js"]')&&/^#(host|join)=/.test(roomKey)&&location.protocol!=='file:'
 let mode='duo',rule='time',g,me=0,room,socket,playing=false,ended=false,wait=0,paused=false
-let keys=new Set(),touch={x:0,y:0},pin=-1,brace=false,jump=false,tap=false,tapPin=-1,fire=false,frameTime=0,balance=0
+const shieldPointers=new Set()
+let keys=new Set(),touch={x:0,y:0},pin=-1,braceTap=false,jump=false,tap=false,tapPin=-1,fire=false,frameTime=0,balance=0
 const tell=msg=>{$('#note').textContent=msg;$('#note').hidden=!msg}
 function send(m){if(socket?.readyState===1)socket.send(JSON.stringify(m))}
 const practice=fillHeroes([0,null,null,null])
 const audio=gameAudio()
 const lineup=()=>online?(room?.members.map(m=>m?.id)??[null,null,null,null]):practice
 let seat=0,choice=0
-const weaknesses=['Long recovery after a throw.','Predictable curve near its target.','Slowest reload in the lineup.','The bank gives opponents time to dash.','Travels slowly at first.','Both sparks follow one path.','Initially slow and narrow.','Cannot pierce a temporary shield.']
+const weaknesses=['Long recovery after a throw.','Predictable curve near its target.','Slowest reload in the lineup.','The bank gives opponents time to dash.','Travels slowly at first.','Both sparks follow one path.','Initially slow and narrow.','A well-timed dash avoids the bolt.']
 function el(tag,cls,label=''){
  const n=document.createElement(tag);n.className=cls;n.textContent=label;return n
 }
@@ -182,9 +183,16 @@ $('#copy').onclick=async()=>{
  catch{n.textContent=room.invite}
 }
 function wipe(){
- keys.clear();fire=tap=jump=brace=false;touch={x:0,y:0};$('#thumb').style.transform=''
+ keys.clear();shieldPointers.clear();fire=tap=jump=braceTap=false;touch={x:0,y:0};$('#thumb').style.transform=''
 }
 function view(on){
+ $('#match').classList.remove('celebrating')
+ $('#controls').inert=false
+ $('#leave').hidden=false
+ $('#reset').hidden=$('#reset').disabled=$('#replay').hidden=false
+ $('#reset').classList.toggle('action',online)
+ $('#winnerFaces').replaceChildren()
+ $('#resultScore').textContent=$('#resultNames').textContent=$('#resultWait').textContent=''
  audio.stop()
  wipe();playing=on;ended=paused=false;pin=-1;balance=0
  if(picker.open)picker.close()
@@ -208,7 +216,13 @@ function back(){
 }
 $('#help').onclick=()=>guide.showModal()
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
-$('#leave').onclick=$('#reset').onclick=back
+$('#leave').onclick=back
+$('#reset').onclick=()=>{
+ if(online&&ended){
+  $('#reset').disabled=true
+  send({t:'continue',round:room.round})
+ }else back()
+}
 $('#replay').onclick=()=>{if(paused){paused=false;$('.message').hidden=true;frameTime=performance.now()}else begin()}
 $('#go').onclick=()=>{
  if(!requireName())return
@@ -216,21 +230,45 @@ $('#go').onclick=()=>{
  else if(!room)connect()
  else send({t:me===0?'start':'ready'})
 }
+function playerName(i){
+ return room?.members[i].name??(i===me?myName():heroes[g.p[i].id].name)
+}
+function showResultActions(){
+ const humans=g.p.map(p=>p.i).filter(i=>!room.members[i].bot)
+ const required=resultSeats(g,humans)
+ const pending=required.filter(i=>!room.members[i].ready)
+ const mine=pending.includes(me)
+ $('#reset').hidden=!mine
+ $('#reset').textContent=pending.length>1?'Ready':'Return to room'
+ $('#resultWait').textContent=mine
+   ?(pending.length>1?'Ready up with '+playerName(pending.find(i=>i!==me))+'.':'Return when you’re ready.')
+   :'Waiting for '+pending.map(playerName).join(' and ')
+}
 function end(){
  if(ended)return
  audio.play(g.winner===-1?'draw':g.winner===g.p[me].team?'win':'loss')
  ended=true;wipe()
- const teamName=g.winner===-1?'Draw':mode==='duo'?sides[g.winner]+' wins':heroes[g.p[g.winner].id].name+' wins'
- $('#headline').textContent=teamName
- $('#summary').textContent=rule==='time'?(mode==='duo'?('Tide '+points(g,0)+'  /  '+points(g,1)+' Blaze'):g.p.map(p=>heroes[p.id].name+' '+p.score).join(' · ')):'Last standing · '+Math.floor(g.time)+' seconds'
- $('#out').hidden=true;$('.message').hidden=false;$('#replay').hidden=online
- $('#reset').hidden=online&&me!==0;$('#replay').textContent='Rematch'
- $('#reset').textContent=online?'Return to room':'Change setup'
- if(room?.members[me].stats){
+ $('#match').classList.add('celebrating')
+ $('#controls').inert=true
+ $('#leave').hidden=!online||me===0
+ const winners=g.p.filter(p=>p.team===g.winner)
+ const champion=winners.length?(mode==='duo'?sides[g.winner]:heroes[winners[0].id].name):''
+ const names=winners.map(p=>playerName(p.i)).join(' & ')
+ $('#headline').textContent=champion?champion+' wins':'Draw'
+ $('#winnerFaces').replaceChildren(...winners.map(p=>face(p.id)))
+ $('#celebration').style.setProperty('--accent',winners.length?paint(mode,winners[0].i):'var(--gold)')
+ $('#resultNames').textContent=names===champion?'':names
+ $('#resultScore').textContent=rule==='last'?'Last standing · '+Math.floor(g.time)+'s':
+  mode==='duo'?'Tide '+points(g,0)+' – '+points(g,1)+' Blaze':rules.seconds+' seconds · Individual'
+ const scores=mode==='solo'||rule==='last'?g.p.map(p=>heroes[p.id].name+' '+p.score).join(' · '):''
+ $('#summary').textContent=scores?'KOs · '+scores:''
+ if(online){
   const {wins,losses,draws,kos}=room.members[me].stats
-  $('#summary').textContent+=' · Session '+wins+'W '+losses+'L '+draws+'D · '+kos+' KO'
- }
- if(online&&me!==0)$('#summary').textContent+=' · Waiting for host'
+  $('#summary').append(el('span','session','Session '+wins+'W '+losses+'L '+draws+'D · '+kos+' KO'))
+  showResultActions()
+ }else $('#reset').textContent='Change lineup'
+ $('#replay').hidden=online;$('#replay').textContent='Rematch'
+ $('#out').hidden=true;$('.message').hidden=false
 }
 function pause(){
  if(!playing||ended||online)return
@@ -248,7 +286,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!e.repeat)pause()
  if(paused||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyZ','KeyX','KeyC'].includes(e.code))return
  e.preventDefault();keys.add(e.code)
- if(e.code==='KeyC'&&!e.repeat)brace=true
+ if(e.code==='KeyC'&&!e.repeat)braceTap=true
  if(e.code==='KeyZ'&&!e.repeat)cycle()
  if(!e.repeat&&e.code.startsWith('Shift'))jump=true
  if(!e.repeat&&e.code==='KeyX')pressAttack()
@@ -258,7 +296,8 @@ const held=(...a)=>a.some(k=>keys.has(k))?1:0
 function input(){
  return {x:clamp(touch.x+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),-1,1),
  y:clamp(touch.y+held('KeyS','ArrowDown')-held('KeyW','ArrowUp'),-1,1),
- fire:fire||tap||keys.has('KeyX'),tap,dash:jump,brace,pin:tap?tapPin:pin}
+ fire:fire||tap||keys.has('KeyX'),tap,dash:jump,
+ brace:braceTap||keys.has('KeyC')||shieldPointers.size>0,pin:tap?tapPin:pin}
 }
 for(const id of ['fire','dash','brace','stick']){
  const el=$('#'+id)
@@ -268,14 +307,19 @@ for(const id of ['fire','dash','brace','stick']){
    $('#thumb').style.transform='translate('+touch.x*25+'px,'+touch.y*25+'px)'
  }
  el.onpointerdown=e=>{
+   if(paused||ended)return
    e.preventDefault();el.setPointerCapture(e.pointerId)
    if(id==='fire'){fire=true;pressAttack()}
-   if(id==='brace')brace=true
+   if(id==='brace'){shieldPointers.add(e.pointerId);braceTap=true}
    if(id==='dash')jump=true
    if(id==='stick')steer(e)
  }
  el.onpointermove=e=>{if(id==='stick'&&el.hasPointerCapture(e.pointerId))steer(e)}
- el.onlostpointercapture=()=>{if(id==='fire')fire=false;if(id==='stick'){touch={x:0,y:0};$('#thumb').style.transform=''}}
+ el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{
+   if(id==='brace')shieldPointers.delete(e.pointerId)
+   if(id==='fire')fire=false
+   if(id==='stick'){touch={x:0,y:0};$('#thumb').style.transform=''}
+ }
  el.oncontextmenu=e=>e.preventDefault()
 }
 // Show a stable choice on the very first frame, even before a server reply.
@@ -336,9 +380,12 @@ function hud(){
  const message=wait>0?'Ready · '+Math.ceil(wait/1000):event||(g.time<.72?'Play!':g.p[me].out<0?'Out · Watching':'')
  $('#out').hidden=!message;setText($('#out'),message)
  const p=g.p[me]
- $('#brace').classList.toggle('incoming',braceThreat(g,p,g.roundTrip))
- $('#brace').classList.toggle('active',p.brace>0)
- $('#brace').style.setProperty('--cd',p.braceCd/rules.braceCooldown*100+'%')
+ const shield=$('#brace')
+ shield.classList.toggle('incoming',braceThreat(g,p,g.roundTrip))
+ shield.setAttribute('aria-pressed',String(p.brace&&!p.out))
+ shield.style.setProperty('--shield',shieldColors[p.wear])
+ shield.style.setProperty('--strength',(1-p.wear/rules.braceScales.length)*100+'%')
+ $('#dash').dataset.phase=p.out?'':dashPhase(p)
  $('#dash').style.setProperty('--cd',p.dash/rules.dashCooldown*100+'%')
  $('#fire').style.setProperty('--cd',p.cd/cooldown[p.id]*100+'%')
  setText($('#markName'),pin<0?'':'Targeting '+heroes[g.p[pin].id].name)
@@ -354,7 +401,7 @@ function predicted(t){
  for(let i=0;i<history.length;i++){
    const h=history[i]
    const duration=Math.max(0,((history[i+1]?.at??t)-h.at)/1000-(ack===h.seq?since:0))
-   if(duration>0)move(g,copy,{...h,brace:h.seq!==ack&&h.brace,dash:h.seq!==ack&&h.dash},Math.min(.16,duration),true)
+   if(duration>0)move(g,copy,{...h,dash:h.seq!==ack&&h.dash},Math.min(.16,duration),true)
  }
  return {...g,p:g.p.map(q=>q===p?copy:q)}
 }
@@ -364,7 +411,7 @@ function draw(t){
  const dt=Math.max(0,Math.min(.1,(t-frameTime)/1000));frameTime=t
  if(g.winner!==null){
    // Let the last exit play on this client after the server stops sending frames.
-   if(rule==='last'&&g.fx.some(f=>f.victim!=null)){
+   if(g.fx.some(f=>f.victim!=null)){
      settle(g,dt);hud();render(court,{...g,shots:[]},me,-1)
    }else {hud();end()}
    return
@@ -372,16 +419,16 @@ function draw(t){
  if(online){
    refreshTarget()
    const m={t:'input',...input()},v=JSON.stringify(m)
-   if(t-prevSend>=80||(v!==lastPayload&&t-prevSend>=16)||m.dash||m.tap||m.brace){
+   if(t-prevSend>=80||(v!==lastPayload&&t-prevSend>=16)||m.dash||m.tap||braceTap){
      m.seq=++serial;send(m);prevSend=t;lastPayload=v
      if(!wait){history.push({...m,at:t});if(history.length>30)history.shift()}
    }
    if(t-pingTime>1500){pingTime=t;send({t:'ping',at:t})}
-   tap=jump=brace=false
+   tap=jump=braceTap=false
  }else if(wait>0)wait-=dt*1000
  else{
    balance+=dt
-   while(balance>=1/60){tick(g,[input()]);audio.sync(g,me);tap=jump=brace=false;balance-=1/60}
+   while(balance>=1/60&&g.winner===null){tick(g,[input()]);audio.sync(g,me);tap=jump=braceTap=false;balance-=1/60}
  }
  if(!online)refreshTarget()
  hud()
@@ -403,7 +450,8 @@ function connect(){
   }
   if(m.t==='players'&&room){
     room.members=m.members
-    if(playing)createHud()
+    if(ended)showResultActions()
+    else if(playing)createHud()
   }
   if(m.t==='lobby'||m.t==='start'){
     retries=reconnectUntil=0

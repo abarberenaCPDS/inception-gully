@@ -184,16 +184,56 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
 .key:after{inset:5px;background:radial-gradient(ellipse at top,#383346,#141422);z-index:-1;box-shadow:inset 0 0 0 2px #10101b}
 .key svg{width:36%;stroke:none;fill:var(--rim)}
 #actions #dash{--size:92px;--rim:var(--blue)}
+#actions #dash[data-phase=evade]{--rim:#cbffff;box-shadow:0 0 0 3px var(--rim),0 0 22px #77dfff}
+#actions #dash[data-phase=graze]{--rim:#ceb7ff;box-shadow:0 0 0 2px var(--rim)}
 #actions :is(#target,#brace){position:absolute;bottom:calc(var(--size) + 14px);width:calc(50% - 4px);height:44px;padding:3px;gap:4px;font-size:19px}
 #actions #target{right:0}
-#actions #brace{left:0;color:#86f7e3;--cd:0%}
-#brace:after{content:'';position:absolute;bottom:0;left:0;height:3px;width:calc(100% - var(--cd));background:#82f3d7}
-#actions #brace.active{background:#116957;color:white;border-color:#b7ffde}
+#actions #brace{left:0;--shield:#77dfff;--strength:100%;color:var(--shield);-webkit-touch-callout:none;user-select:none}
+#brace:after{content:'';position:absolute;bottom:0;left:0;height:4px;width:100%;background:linear-gradient(90deg,var(--shield) var(--strength),#12172b 0);mask:repeating-linear-gradient(90deg,#000 0 calc(25% - 2px),transparent calc(25% - 2px) 25%)}
+#actions #brace[aria-pressed=true]{background:color-mix(in srgb,var(--shield) 36%,#10162a);color:white;border-color:var(--shield)}
 #actions #brace.incoming{background:#8dfde4;color:#102635;border-color:white;box-shadow:0 0 0 2px #123944,0 0 16px 5px #69f9d4b3}
 #actions .key:active{transform:scale(.94)}
 .message{display:grid;position:absolute;inset:0;place-items:center;z-index:8;text-align:center}
 .message p{margin:14px 0 20px}
 #match .message button{margin:5px;padding:13px 25px}
+#match.celebrating :is(#controls,.keyboard){visibility:hidden}
+#match.celebrating .bottom{z-index:9}
+.celebrating .message{background:linear-gradient(#10112621,#0d102886 38%,#0d102886 67%,#10112621);backdrop-filter:none;padding:12px 12px 60px;overflow:auto;touch-action:pan-y}
+.celebrating .message section{display:flex;isolation:isolate;width:min(660px,100%);padding:0;background:linear-gradient(115deg,#282439,#121421 86%);border:0;border-block:2px solid var(--gold);box-shadow:0 12px 50px #0908118c;overflow:hidden}
+#winnerFaces{display:flex;flex:0 0 38%;background:var(--accent);gap:2px;padding-right:5px;transform:skew(-8deg);margin-left:-20px;overflow:hidden}
+#winnerFaces:empty{display:none}
+#winnerFaces .face{flex:1;min-width:0;transform:skew(8deg) scale(1.16);background:#232232;container-type:size}
+#winnerFaces .face:before{width:max(100%,80cqh);transform:translate(-48%,-44%)}
+.celebrating .resultBody{align-self:center;flex:1;min-width:0;padding:24px;overflow-wrap:anywhere}
+#resultScore{font:700 15px Barlow;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold)}
+.celebrating #headline{font-size:clamp(40px,5.6vw,64px);color:#fff3cf;line-height:1.05;text-shadow:0 3px 0 #945036;margin:3px 0 7px}
+#resultNames{font-weight:700;color:var(--accent);font-size:20px}
+.celebrating #summary{font-size:15px;margin:8px auto}
+.session{display:block;margin-top:6px;color:#e2dfeb}
+#resultWait{font-size:15px}
+#match.celebrating .message button{margin:12px 3px 0;padding:9px 16px;min-height:44px}
+@media(prefers-reduced-motion:no-preference){
+ .celebrating .message section{animation:salute .28s ease-out}
+ @keyframes salute{from{opacity:0;transform:translateY(12px) scale(.97)}}
+}
+@media(max-width:535px){
+ .celebrating .message{padding-top:54px}
+ .celebrating .message section{flex-direction:column;max-width:365px}
+ #winnerFaces{flex:none;transform:none;margin:0;height:clamp(84px,18dvh,145px);padding:0 0 3px}
+ #winnerFaces .face{transform:none}
+ #winnerFaces .face:before{width:max(100%,80cqh);transform:translate(-50%,-40%)}
+ .celebrating .resultBody{padding:14px;width:100%}
+ #match.celebrating .message button{font-size:19px;padding-inline:10px}
+}
+@media(max-height:480px){
+ .celebrating .message{padding-top:16px}
+ .celebrating .message section{max-width:565px}
+ .celebrating .resultBody{padding:10px 14px}
+ .celebrating #headline{font-size:38px}
+ #resultNames{font-size:17px}
+ .celebrating #summary,.session{margin:3px auto}
+ #match.celebrating .message button{margin-top:6px}
+}
 @media(pointer:coarse),(max-width:800px){
  #stick{display:flex}.keyboard,#actions small{display:none}
  #stick,#actions{bottom:max(70px,env(safe-area-inset-bottom) + 58px)}
@@ -328,7 +368,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
 </style></head>
 <body>
 <main id="setup">
-<header><div class="wrap"><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#e9bd70"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#fff5d7" stroke="#18151a" stroke-width="3"/></svg>GULLY <span>STORM</span></div><div class="status"><div id="badge">Practice · 3 bots</div><small class="semver">v1.9.1</small></div></div></header>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 62 56" aria-hidden="true"><path d="M5 4H59L45 43 22 54 3 40Z" fill="#e9bd70"/><path d="M35 0H54L36 21 51 18 16 53 26 29 9 33Z" fill="#fff5d7" stroke="#18151a" stroke-width="3"/></svg>GULLY <span>STORM</span></div><div class="status"><div id="badge">Practice · 3 bots</div><small class="semver">v1.10.0-local.3</small></div></div></header>
 <section class="banner"><div class="wrap"><div class="eyebrow">Monsoon Heights</div><h1>Choose your lineup</h1><p id="objective"></p></div></section>
 <div class="wrap deck">
  <section class="options" aria-label="Match settings">
@@ -347,21 +387,34 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
 </div></footer>
 </main>
 <section id="match" aria-label="Match" hidden>
- <canvas id="court" tabindex="0" aria-label="Monsoon Heights arena. Arrows or WASD to move, Z to switch targets, X to attack, C to brace and Shift to dash."></canvas>
+ <canvas id="court" tabindex="0" aria-label="Monsoon Heights arena. Arrows or WASD to move, Z to switch targets, X to attack, hold C to shield and Shift to dash."></canvas>
  <div id="hud"><div class="side" id="left"></div><div id="clock"><span id="timer"></span><div id="scores"></div><div id="ground" aria-label="Court share"></div></div><div class="side" id="right"></div></div>
  <span id="markName" role="status"></span>
  <div id="out" role="status" hidden></div>
  <div id="controls">
   <div id="stick" aria-label="Movement stick"><div id="thumb"></div></div>
   <div id="actions">
-   <button id="brace" aria-label="Brace" aria-keyshortcuts="C"><svg viewBox="0 0 24 24"><path d="M12 2L21 5V11Q21 18 12 22Q3 18 3 11V5Z"/><path d="M8 11L11 14 16 9"/></svg>Brace<small>C</small></button>
+   <button id="brace" aria-label="Hold shield" aria-pressed="false" aria-keyshortcuts="C"><svg viewBox="0 0 24 24"><path d="M12 2L21 5V11Q21 18 12 22Q3 18 3 11V5Z"/><path d="M8 11L11 14 16 9"/></svg>Shield<small>C</small></button>
    <button id="target" aria-label="Cycle target" aria-keyshortcuts="Z"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M1 12h6m10 0h6M12 1v6m0 10v6"/></svg>Target<small>Z</small></button>
    <button class="key" id="dash" aria-label="Echo Dash"><svg viewBox="0 0 40 40"><path d="M6 6L20 20 6 34 14 34 28 20 14 6ZM20 6L34 20 20 34 27 34 40 20 27 6Z"/></svg>Dash<small>Shift</small></button>
    <button class="key" id="fire" aria-label="Attack" aria-keyshortcuts="X"><svg viewBox="0 0 40 40"><path d="M19 1H35L23 16H33L6 39 16 23H6Z"/></svg>Attack<small>X</small></button>
   </div>
  </div>
- <div class="bottom"><button id="leave">Exit</button><small class="semver">v1.9.1</small><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
- <div class="message" hidden><section><h2 id="headline"></h2><p id="summary"></p><button id="replay" class="action">Rematch</button><button id="reset">Change lineup</button></section></div>
+ <div class="bottom"><button id="leave">Exit</button><small class="semver">v1.10.0-local.3</small><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
+ <div class="message" id="celebration" hidden>
+  <section aria-labelledby="headline">
+   <div id="winnerFaces"></div>
+   <div class="resultBody">
+    <div id="resultScore"></div>
+    <h2 id="headline"></h2>
+    <div id="resultNames"></div>
+    <p id="summary"></p>
+    <div id="resultWait" role="status"></div>
+    <button id="replay" class="action">Rematch</button>
+    <button id="reset">Change lineup</button>
+   </div>
+  </section>
+ </div>
 </section>
 <dialog id="qrDialog" aria-labelledby="qrTitle">
  <div class="row"><h2 id="qrTitle">Join the game</h2><button data-close aria-label="Close QR code">×</button></div>
@@ -374,7 +427,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
  <label><input type="checkbox" id="meeting"> Meeting Mode</label>
  <p>Lower the volume and silence distant attacks during calls.</p>
  <label><input type="checkbox" id="mute"> Mute all effects</label>
- <button id="sample" class="action">Test Brace</button>
+ <button id="sample" class="action">Test shield</button>
 </dialog>
 <dialog id="picker" aria-labelledby="pickTitle">
  <div class="row"><h2 id="pickTitle">Choose hero</h2><button data-close aria-label="Close picker">×</button></div>
@@ -387,10 +440,12 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
  <p><b>Defend your ground.</b> Find the YOU marker. Hits raise your strain %. Higher strain sends you farther. A hit over the rim knocks you out. Move back toward the divider to leave room behind you.</p>
  <p><b>Move.</b> Use WASD, arrows or the left stick. Only attacks cross the gold lines. Each ring-out shifts the divider in the scorer’s favor, up to two steps from center. In individual play, only lines between the two rivals move.</p>
  <p><b>Choose a rival.</b> The gold arrow and portrait frame mark your target. Press Z or Target to switch, or tap a rival. Your choice stays until you switch or that rival goes out.</p>
- <p><b>Attack.</b> Press X or Attack to fire. Hold to repeat. Each shot follows the rival marked when you fired. Other players can’t take the hit. A temporary shield can absorb it.</p>
- <p><b>Brace.</b> When Brace lights up, press C or tap Brace. For 0.6 seconds you move slowly and can’t fire or dash. The first hit adds about half the strain and pushes half as far. You can still fall. Brace recharges in 2.2 seconds.</p>
- <p><b>Echo Dash.</b> Use Shift or Dash to burst away. Your echo stops one shot for 0.8 seconds, even one aimed at a teammate. Metro goes through it. Watch the button edges for cooldowns.</p>
- <p><b>Win.</b> In a timed match each ring-out earns one point and players return after two seconds. Last standing has no returns. Ties are draws. Escape pauses practice.</p>
+ <p><b>Attack.</b> Press X or Attack to fire. Hold to repeat. Each shot follows the rival marked when you fired. Other players can’t take the hit. An echo can intercept it.</p>
+ <p><b>Shield.</b> Hold C or the Shield button. You move at 40% speed and can’t fire or dash. Raise it just before impact for a perfect block. Release for a moment to try another.</p>
+ <p><b>Watch the cracks.</b> The shield lets through 15%, 30%, 45% and then 65% of each hit’s strain and push. Avoid hits for two seconds to restore it, even while holding.</p>
+ <p><b>Echo Dash.</b> Release Shield and press Shift or Dash. Dodge for 0.2 seconds, then take only a quarter of a hit for 0.2 seconds. Dash recharges in 2.5 seconds. Your echo can stop one shot for 0.8 seconds, even for a teammate. Metro pierces echoes.</p>
+ <p><b>Round break.</b> Ring-outs never stop play. Celebrate at the buzzer or when only one side remains. The winner or both winning teammates return everyone to the room when ready. The host handles draws and bot victories.</p>
+ <p><b>Win.</b> In a timed match each ring-out earns one point and players return after two seconds of play. Last standing has no returns. Ties are draws. Escape pauses practice.</p>
 </dialog>
 <script type="module">// Deterministic mono synthesis. Times are in seconds, frequencies in Hz.
 // Classic script so the audition also works from a local file without a server.
@@ -691,20 +746,39 @@ const heroes = [
   ['Dhol','Bass drop','Launches a slow pulse that grows wider.','Drop a decoy in front of the pulse.','#ffa456','#ea4326','#703622'],
   ['Chamak','Double flash','Fires two sparks at the same opponent.','An echo stops one spark. A partner can block the other.','#d3fc54','#4eaa54','#c16a3c'],
   ['Mirchi','Slow burn','Starts slow, then suddenly accelerates.','Dash as the ember starts to accelerate.','#ff6883','#cf2a54','#8c3b25'],
-  ['Metro','Express','Sends a narrow bolt through decoys.','Brace for a lighter hit. The bolt passes through echoes.','#d7bbff','#7355ff','#b75a36']
+  ['Metro','Express','Sends a narrow bolt through decoys.','Hold your shield or dash at impact. The bolt passes through echoes.','#d7bbff','#7355ff','#b75a36']
 ].map(([name,move,power,counter,light,dark,skin],id)=>({name,move,power,counter,light,dark,skin,id}))
 const colors=['#43bfff','#ff7255','#ffdc53','#ce97ff']
 const sides=['Tide','Blaze']
-const rules={seconds:90,dashCooldown:3.2,echo:.8,dash:108,speed:203,respawn:2,safe:1.05,
-  brace:.60,braceCooldown:2.2,braceFactor:.5,recoil:.26,hitShield:.82,strainScale:48}
+const rules={seconds:90,speed:203,respawn:2,safe:1.05,recoil:.26,hitShield:.82,basePush:.5,strainScale:70,
+  braceScales:[.15,.30,.45,.65],braceReset:2,braceSpeed:.4,braceWarning:.32,
+  perfectWindow:.2,perfectFactor:.5,perfectReset:.35,
+  dashCooldown:2.5,echo:.8,dash:108,evadeWindow:.2,grazeWindow:.2,grazeFactor:.25}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const team=(mode,i)=>mode==='duo'?Math.floor(i/2):i
 const paint=(mode,i)=>colors[mode==='duo'?Math.floor(i/2):[0,2,1,3][i]]
+function freshShield(){
+  return {brace:false,wear:0,recover:0,perfect:0,refocus:0}
+}
+// Use the same clock for the HUD and collision checks. Snap exact tick boundaries.
+function dashPhase(p){
+  const elapsed=rules.dashCooldown-p.dash+1e-9
+  if(elapsed<rules.evadeWindow)return 'evade'
+  if(elapsed<rules.evadeWindow+rules.grazeWindow)return 'graze'
+  return ''
+}
 function make(mode='duo',rule='time',ids=[0,2,4,1]){
-  const p=ids.map((id,i)=>({i,id,...spawn(i),hits:0,strain:0,brace:0,braceCd:0,push:null,
+  const p=ids.map((id,i)=>({i,id,...spawn(i),hits:0,strain:0,...freshShield(),push:null,
     team:team(mode,i),out:0,cd:0,dash:0,guard:0,flash:0,cast:0,aim:-1,run:0,score:0,face:i<2?1:-1}))
   return {mode,rule,p,court:courtState(),time:0,shots:[],echoes:[],fx:[],winner:null}
+}
+// All connected winners return together. The host (or the first connected
+// player) handles draws and wins by bots or disconnected players.
+function resultSeats(g,humans){
+  if(g.winner===null)return []
+  const winners=humans.filter(i=>g.p[i].team===g.winner)
+  return winners.length?winners:humans.slice(0,1)
 }
 function lock(g,p,pin=-1){
   const available=g.p.filter(q=>!q.out&&q.team!==p.team)
@@ -718,9 +792,9 @@ function cycleTarget(g,p,pin=-1){
 }
 // Local timing hint only. A banked disc can hit only on its return leg.
 function braceThreat(g,p,roundTrip=0){
-  if(p.out||p.push||p.guard||p.braceCd||g.winner!==null)return false
+  if(p.out||p.push||p.guard||p.brace||g.winner!==null)return false
   return g.shots.some(s=>s.target===p.i&&(s.id!==3||s.bank)&&
-    Math.max(0,-s.age)+Math.max(0,distance(p,s)-s.r-26)/s.spd<=rules.brace-.1+clamp(roundTrip,0,.28))
+    Math.max(0,-s.age)+Math.max(0,distance(p,s)-s.r-26)/s.spd<=rules.braceWarning+clamp(roundTrip,0,.28))
 }
 // Blend one snapshot interval for remote walkers. Never delay a dash, hit or respawn.
 function smoothFrame(previous,current,me,elapsed){
@@ -751,7 +825,7 @@ function bot(g,p) {
   const v=g.mode==='solo'?row(p.i)*(base+(room-base)*(.51+.34*wave)):room*.76*wave
   const {x,y}=world(half(p.i)*u,v)
   const threat=g.shots.find(s=>s.target===p.i&&s.age>0&&distance(p,s)<s.r+32+s.spd*.19)
-  const dash=threat&&threat.id!==7&&!p.dash&&Math.sin(t*2.4)>.2
+  const dash=threat&&!p.dash&&Math.sin(t*2.4)>.2
   return {x:(x-p.x)/40,y:(y-p.y)/32,fire:Math.cos(t*3.3)<.67&&g.time>.52+p.i*.34,
     dash,brace:threat&&!dash&&Math.cos(t*3)>.05,pin:Math.sin(t*1.5)>.7?(Math.floor(t/3)+p.i+1)%4:-1}
 }
@@ -796,9 +870,21 @@ function advance(s,q,dt){
   else {s.x=x;s.y=y}
 }
 function hit(g,q,s){
-  const power=attacks[s.id],blocked=q.brace>0
-  const scale=blocked?rules.braceFactor:1
-  const damage=Math.round(power.strain*scale)
+  const power=attacks[s.id],phase=dashPhase(q)
+  if(phase==='evade'){
+    g.fx.push({x:q.x,y:q.y,id:s.id,evaded:true,ttl:.52})
+    return
+  }
+  // Raising a shield just after a dash uses the better defense, never both.
+  const shield=rules.braceScales[q.wear]*(q.perfect?rules.perfectFactor:1)
+  const dash=phase==='graze'?rules.grazeFactor:1
+  const blocked=q.brace&&shield<=dash
+  const perfect=blocked&&q.perfect>0
+  const grazed=!blocked&&phase==='graze'
+  const scale=blocked?shield:dash
+  const damage=Math.max(1,Math.round(power.strain*scale))
+  if(blocked)q.wear=Math.min(q.wear+1,rules.braceScales.length-1)
+  if(q.wear)q.recover=rules.braceReset
   // Flick's spin carries the rival away from the release point.
   // Keep a little lateral drift from the return angle of the bank.
   let aim=s.a
@@ -806,11 +892,12 @@ function hit(g,q,s){
     const forward=Math.atan2(q.y-s.fromY,q.x-s.fromX)
     aim=forward+.40*Math.sin(s.a-forward)
   }
-  const force=scale*power.force*(1+(q.strain/rules.strainScale)**2)
+  // Give fresh heroes room to recover. Strain still makes later hits decisive.
+  const force=scale*power.force*(rules.basePush+(q.strain/rules.strainScale)**2)
   q.hits++;q.strain+=damage
-  q.flash=rules.recoil;q.guard=rules.hitShield;q.brace=0;q.cast=0
+  q.flash=rules.recoil;q.guard=rules.hitShield;q.perfect=0;q.cast=0
   q.push={x:Math.cos(aim)*force,y:Math.sin(aim)*force,t:0,o:s.o,blocked}
-  g.fx.push({x:q.x,y:q.y,c:paint(g.mode,s.o),id:s.id,damage,blocked,ttl:.52})
+  g.fx.push({x:q.x,y:q.y,c:paint(g.mode,s.o),id:s.id,damage,blocked,perfect,grazed,ttl:.52})
 }
 // Impulses are resolved together before shots. Walking never knocks a hero out.
 function recoil(g,p,dt){
@@ -844,10 +931,13 @@ function tick(g,inputs,dt=1/60){
   for(const p of g.p){
     if(p.out){
       if(p.out>0&&(p.out-=dt)<=0)Object.assign(p,{hits:0,strain:0,...spawn(p.i,g.court),
-        guard:rules.safe,cd:0,dash:0,brace:0,braceCd:0,out:0,flash:0,run:0})
+        guard:rules.safe,cd:0,dash:0,...freshShield(),out:0,flash:0,run:0})
       continue
     }
-    for(const k of ['cd','dash','guard','flash','cast','brace','braceCd'])p[k]=Math.max(0,p[k]-dt)
+    for(const k of ['cd','dash','guard','flash','cast','perfect','refocus','recover']){
+      p[k]=p[k]>dt+1e-9?p[k]-dt:0
+    }
+    if(!p.recover)p.wear=0
     if(p.push){
       const attacker=p.push.o
       if(recoil(g,p,dt)){
@@ -858,9 +948,10 @@ function tick(g,inputs,dt=1/60){
   }
   if(du||dv)shiftCourt(g,du,dv)
   for(const p of g.p){
-    if(p.out||p.push)continue
+    if(p.out)continue
     const u=inputs[p.i]??bot(g,p)
     const mag=move(g,p,u,dt)
+    if(p.push)continue
     p.run=mag>.1?p.run+dt*15:0
     const q=lock(g,p,u.pin)
     p.aim=q?q.i:-1
@@ -909,10 +1000,14 @@ function points(g,t){return g.p.reduce((n,p)=>n+(p.team===t?p.score:0),0)}
 
 // The browser replays unconfirmed movement. Hits and cooldowns stay with the server.
 function move(g,p,u,dt,preview=false){
-    if(p.out||p.push)return 0
-    if(u.brace&&!p.braceCd){
-      p.brace=rules.brace;p.braceCd=rules.braceCooldown
-    }
+    if(p.out)return 0
+    // No cooldown on holding or raising the shield. Only the timing bonus
+    // needs a short release, so tapping repeatedly can't refresh it.
+    if(u.brace&&!p.brace&&!p.refocus)p.perfect=rules.perfectWindow
+    p.brace=!!u.brace
+    if(p.brace)p.refocus=rules.perfectReset
+    else p.perfect=0
+    if(p.push)return 0
     const x=u.x||0,y=u.y||0,mag=Math.hypot(x,y)
     const factor=Math.min(1,mag)/(Math.hypot(x,y/depth)||1)
     const dx=x*factor,dy=y/depth*factor
@@ -921,7 +1016,7 @@ function move(g,p,u,dt,preview=false){
       p.dash=rules.dashCooldown
       if(!preview)g.echoes.push({x:p.x,y:p.y,o:p.i,team:p.team,ttl:rules.echo})
     }
-    const step=dt*rules.speed*(p.brace?.4:1)+(dash?rules.dash:0)
+    const step=dt*rules.speed*(p.brace?rules.braceSpeed:1)+(dash?rules.dash:0)
     p.x+=dx*step
     p.y+=dy*step+(dash&&mag<.05?(p.y>0?-rules.dash:rules.dash):0)
     constrain(g.mode,p,g.court)
@@ -931,6 +1026,8 @@ function move(g,p,u,dt,preview=false){
 
 
 const ink='#131733',pale='#fff9df',iris='#271e49'
+const shieldColors=['#77dfff','#ffdf6a','#ffa548','#ff6960']
+const cracks=['M-29 -40L-9 -17L-19 -9L-9 8','M39 -24L12 -8L19 5L2 12','M-16 43L-3 19L-13 11L-9 8M12 -8L-9 -17']
 let c
 function layer(w,h,s=1){
  const el=document.createElement('canvas')
@@ -1305,7 +1402,8 @@ function athlete(g,p,me){
   }
   c.restore()
  }
- const burst=Math.max(0,(p.dash-rules.dashCooldown+.23)/.23)
+ const phase=dashPhase(p)
+ const burst=Math.max(0,(p.dash-rules.dashCooldown+rules.evadeWindow)/rules.evadeWindow)
  const e=burst&&g.echoes.find(e=>e.o===p.i)
  if(e){
   const old=groundPoint(e)
@@ -1321,12 +1419,23 @@ function athlete(g,p,me){
  if(p.guard>0){
   circ(0,-48,58,p.flash?'#ff563743':'#ffffff33',p.flash?'#ff6439':pale,4)
  }
- body(p,g.time)
+ if(phase){
+  const rim=phase==='evade'?'#cbffff':'#ceb7ff'
+  c.save();c.translate(0,-44);c.rotate(p.face*-.48)
+  for(const k of [-1,1]){
+   c.scale(-1,-1)
+   fill('M-36 -38Q-78 8 -24 57Q-90 21 -36 -38Z',rim)
+  }
+  c.restore()
+ }
+ body(p,g.time,phase==='evade'?.57:1)
  if(p.brace){
   c.save();c.scale(p.face,1);c.translate(55,-41);c.scale(.77,.77)
   const shield='M0 -54L42 -34V-4Q42 33 0 53Q-42 33 -42 -4V-34Z'
-  fill(shield,'#2ee4cd88','#123344',10);fill(shield,null,'#9ffff1',5)
-  fill('M-24 -13L-2 7L25 -21L26 -4L0 25L-24 4Z','#e4fff7','#174258',3)
+  const tint=shieldColors[p.wear]
+  fill(shield,tint+'ce',ink,11);fill(shield,null,p.perfect?pale:tint,p.perfect?7:4)
+  if(!p.wear)fill('M-24 -13L-2 7L25 -21L26 -4L0 25L-24 4Z','#ebfeff','#174258',3)
+  for(let j=0;j<p.wear;j++)fill(cracks[j],null,ink,6)
   c.restore()
  }
  if(p.flash>0){
@@ -1460,7 +1569,7 @@ function power(s,g){
 function impact(g,f){
  const {x,y}=groundPoint(f),out=f.victim!=null,save=f.owner!=null
  const t=clamp(1-f.ttl/(out?1.15:save?.59:.52),0,1)
- const col=f.blocked||save?'#89ffe1':out?f.c:heroes[f.id].light
+ const col=f.evaded?'#cbffff':f.grazed?'#ceb7ff':f.blocked||save?'#89ffe1':out?f.c:heroes[f.id].light
  c.save();c.translate(x,y);c.globalAlpha=Math.min(1,2*(1-t))
  const r=18+Math.sqrt(t)*(out?95:59)
  circ(0,0,r,col+'30',col,4,r*.37)
@@ -1471,13 +1580,14 @@ function impact(g,f){
    circ(u,v-64*t*(1-t),4+j%4,col,pale,2)
   }else line(u*.7,v*.7-45,u,v-45,j%2?pale:col,5)
  }
- if(f.damage){
-  const label=(f.blocked?'BRACE  ':'')+'+'+f.damage+'%'
-  const size=f.blocked?88:44
+ if(f.damage||f.evaded){
+  const prefix=f.perfect?'PERFECT  ':f.blocked?'BLOCK  ':f.grazed?'GRAZE  ':''
+  const label=f.evaded?'DODGE':prefix+'+'+f.damage+'%'
+  const size=f.evaded?53:f.perfect?101:prefix?88:44
   // Leave the space above the head clear for the lock arrow.
   c.translate((x>0?-1:1)*(size+43),-103-49*t)
   box(-size,-26,size*2,36,ink,6)
-  txt(label,0,2,28,f.blocked?col:pale)
+  txt(label,0,2,28,prefix||f.evaded?col:pale)
  }
  c.restore()
  if(out){
@@ -1630,14 +1740,15 @@ const court=$('#court'),picker=$('#picker'),guide=$('#guide')
 const roomKey=location.hash||window.history.state?.roomKey||''
 const online=!!document.querySelector('script[src="client.js"]')&&/^#(host|join)=/.test(roomKey)&&location.protocol!=='file:'
 let mode='duo',rule='time',g,me=0,room,socket,playing=false,ended=false,wait=0,paused=false
-let keys=new Set(),touch={x:0,y:0},pin=-1,brace=false,jump=false,tap=false,tapPin=-1,fire=false,frameTime=0,balance=0
+const shieldPointers=new Set()
+let keys=new Set(),touch={x:0,y:0},pin=-1,braceTap=false,jump=false,tap=false,tapPin=-1,fire=false,frameTime=0,balance=0
 const tell=msg=>{$('#note').textContent=msg;$('#note').hidden=!msg}
 function send(m){if(socket?.readyState===1)socket.send(JSON.stringify(m))}
 const practice=fillHeroes([0,null,null,null])
 const audio=gameAudio()
 const lineup=()=>online?(room?.members.map(m=>m?.id)??[null,null,null,null]):practice
 let seat=0,choice=0
-const weaknesses=['Long recovery after a throw.','Predictable curve near its target.','Slowest reload in the lineup.','The bank gives opponents time to dash.','Travels slowly at first.','Both sparks follow one path.','Initially slow and narrow.','Cannot pierce a temporary shield.']
+const weaknesses=['Long recovery after a throw.','Predictable curve near its target.','Slowest reload in the lineup.','The bank gives opponents time to dash.','Travels slowly at first.','Both sparks follow one path.','Initially slow and narrow.','A well-timed dash avoids the bolt.']
 function el(tag,cls,label=''){
  const n=document.createElement(tag);n.className=cls;n.textContent=label;return n
 }
@@ -1804,9 +1915,16 @@ $('#copy').onclick=async()=>{
  catch{n.textContent=room.invite}
 }
 function wipe(){
- keys.clear();fire=tap=jump=brace=false;touch={x:0,y:0};$('#thumb').style.transform=''
+ keys.clear();shieldPointers.clear();fire=tap=jump=braceTap=false;touch={x:0,y:0};$('#thumb').style.transform=''
 }
 function view(on){
+ $('#match').classList.remove('celebrating')
+ $('#controls').inert=false
+ $('#leave').hidden=false
+ $('#reset').hidden=$('#reset').disabled=$('#replay').hidden=false
+ $('#reset').classList.toggle('action',online)
+ $('#winnerFaces').replaceChildren()
+ $('#resultScore').textContent=$('#resultNames').textContent=$('#resultWait').textContent=''
  audio.stop()
  wipe();playing=on;ended=paused=false;pin=-1;balance=0
  if(picker.open)picker.close()
@@ -1830,7 +1948,13 @@ function back(){
 }
 $('#help').onclick=()=>guide.showModal()
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
-$('#leave').onclick=$('#reset').onclick=back
+$('#leave').onclick=back
+$('#reset').onclick=()=>{
+ if(online&&ended){
+  $('#reset').disabled=true
+  send({t:'continue',round:room.round})
+ }else back()
+}
 $('#replay').onclick=()=>{if(paused){paused=false;$('.message').hidden=true;frameTime=performance.now()}else begin()}
 $('#go').onclick=()=>{
  if(!requireName())return
@@ -1838,21 +1962,45 @@ $('#go').onclick=()=>{
  else if(!room)connect()
  else send({t:me===0?'start':'ready'})
 }
+function playerName(i){
+ return room?.members[i].name??(i===me?myName():heroes[g.p[i].id].name)
+}
+function showResultActions(){
+ const humans=g.p.map(p=>p.i).filter(i=>!room.members[i].bot)
+ const required=resultSeats(g,humans)
+ const pending=required.filter(i=>!room.members[i].ready)
+ const mine=pending.includes(me)
+ $('#reset').hidden=!mine
+ $('#reset').textContent=pending.length>1?'Ready':'Return to room'
+ $('#resultWait').textContent=mine
+   ?(pending.length>1?'Ready up with '+playerName(pending.find(i=>i!==me))+'.':'Return when you’re ready.')
+   :'Waiting for '+pending.map(playerName).join(' and ')
+}
 function end(){
  if(ended)return
  audio.play(g.winner===-1?'draw':g.winner===g.p[me].team?'win':'loss')
  ended=true;wipe()
- const teamName=g.winner===-1?'Draw':mode==='duo'?sides[g.winner]+' wins':heroes[g.p[g.winner].id].name+' wins'
- $('#headline').textContent=teamName
- $('#summary').textContent=rule==='time'?(mode==='duo'?('Tide '+points(g,0)+'  /  '+points(g,1)+' Blaze'):g.p.map(p=>heroes[p.id].name+' '+p.score).join(' · ')):'Last standing · '+Math.floor(g.time)+' seconds'
- $('#out').hidden=true;$('.message').hidden=false;$('#replay').hidden=online
- $('#reset').hidden=online&&me!==0;$('#replay').textContent='Rematch'
- $('#reset').textContent=online?'Return to room':'Change setup'
- if(room?.members[me].stats){
+ $('#match').classList.add('celebrating')
+ $('#controls').inert=true
+ $('#leave').hidden=!online||me===0
+ const winners=g.p.filter(p=>p.team===g.winner)
+ const champion=winners.length?(mode==='duo'?sides[g.winner]:heroes[winners[0].id].name):''
+ const names=winners.map(p=>playerName(p.i)).join(' & ')
+ $('#headline').textContent=champion?champion+' wins':'Draw'
+ $('#winnerFaces').replaceChildren(...winners.map(p=>face(p.id)))
+ $('#celebration').style.setProperty('--accent',winners.length?paint(mode,winners[0].i):'var(--gold)')
+ $('#resultNames').textContent=names===champion?'':names
+ $('#resultScore').textContent=rule==='last'?'Last standing · '+Math.floor(g.time)+'s':
+  mode==='duo'?'Tide '+points(g,0)+' – '+points(g,1)+' Blaze':rules.seconds+' seconds · Individual'
+ const scores=mode==='solo'||rule==='last'?g.p.map(p=>heroes[p.id].name+' '+p.score).join(' · '):''
+ $('#summary').textContent=scores?'KOs · '+scores:''
+ if(online){
   const {wins,losses,draws,kos}=room.members[me].stats
-  $('#summary').textContent+=' · Session '+wins+'W '+losses+'L '+draws+'D · '+kos+' KO'
- }
- if(online&&me!==0)$('#summary').textContent+=' · Waiting for host'
+  $('#summary').append(el('span','session','Session '+wins+'W '+losses+'L '+draws+'D · '+kos+' KO'))
+  showResultActions()
+ }else $('#reset').textContent='Change lineup'
+ $('#replay').hidden=online;$('#replay').textContent='Rematch'
+ $('#out').hidden=true;$('.message').hidden=false
 }
 function pause(){
  if(!playing||ended||online)return
@@ -1870,7 +2018,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!e.repeat)pause()
  if(paused||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyZ','KeyX','KeyC'].includes(e.code))return
  e.preventDefault();keys.add(e.code)
- if(e.code==='KeyC'&&!e.repeat)brace=true
+ if(e.code==='KeyC'&&!e.repeat)braceTap=true
  if(e.code==='KeyZ'&&!e.repeat)cycle()
  if(!e.repeat&&e.code.startsWith('Shift'))jump=true
  if(!e.repeat&&e.code==='KeyX')pressAttack()
@@ -1880,7 +2028,8 @@ const held=(...a)=>a.some(k=>keys.has(k))?1:0
 function input(){
  return {x:clamp(touch.x+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),-1,1),
  y:clamp(touch.y+held('KeyS','ArrowDown')-held('KeyW','ArrowUp'),-1,1),
- fire:fire||tap||keys.has('KeyX'),tap,dash:jump,brace,pin:tap?tapPin:pin}
+ fire:fire||tap||keys.has('KeyX'),tap,dash:jump,
+ brace:braceTap||keys.has('KeyC')||shieldPointers.size>0,pin:tap?tapPin:pin}
 }
 for(const id of ['fire','dash','brace','stick']){
  const el=$('#'+id)
@@ -1890,14 +2039,19 @@ for(const id of ['fire','dash','brace','stick']){
    $('#thumb').style.transform='translate('+touch.x*25+'px,'+touch.y*25+'px)'
  }
  el.onpointerdown=e=>{
+   if(paused||ended)return
    e.preventDefault();el.setPointerCapture(e.pointerId)
    if(id==='fire'){fire=true;pressAttack()}
-   if(id==='brace')brace=true
+   if(id==='brace'){shieldPointers.add(e.pointerId);braceTap=true}
    if(id==='dash')jump=true
    if(id==='stick')steer(e)
  }
  el.onpointermove=e=>{if(id==='stick'&&el.hasPointerCapture(e.pointerId))steer(e)}
- el.onlostpointercapture=()=>{if(id==='fire')fire=false;if(id==='stick'){touch={x:0,y:0};$('#thumb').style.transform=''}}
+ el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{
+   if(id==='brace')shieldPointers.delete(e.pointerId)
+   if(id==='fire')fire=false
+   if(id==='stick'){touch={x:0,y:0};$('#thumb').style.transform=''}
+ }
  el.oncontextmenu=e=>e.preventDefault()
 }
 // Show a stable choice on the very first frame, even before a server reply.
@@ -1958,9 +2112,12 @@ function hud(){
  const message=wait>0?'Ready · '+Math.ceil(wait/1000):event||(g.time<.72?'Play!':g.p[me].out<0?'Out · Watching':'')
  $('#out').hidden=!message;setText($('#out'),message)
  const p=g.p[me]
- $('#brace').classList.toggle('incoming',braceThreat(g,p,g.roundTrip))
- $('#brace').classList.toggle('active',p.brace>0)
- $('#brace').style.setProperty('--cd',p.braceCd/rules.braceCooldown*100+'%')
+ const shield=$('#brace')
+ shield.classList.toggle('incoming',braceThreat(g,p,g.roundTrip))
+ shield.setAttribute('aria-pressed',String(p.brace&&!p.out))
+ shield.style.setProperty('--shield',shieldColors[p.wear])
+ shield.style.setProperty('--strength',(1-p.wear/rules.braceScales.length)*100+'%')
+ $('#dash').dataset.phase=p.out?'':dashPhase(p)
  $('#dash').style.setProperty('--cd',p.dash/rules.dashCooldown*100+'%')
  $('#fire').style.setProperty('--cd',p.cd/cooldown[p.id]*100+'%')
  setText($('#markName'),pin<0?'':'Targeting '+heroes[g.p[pin].id].name)
@@ -1976,7 +2133,7 @@ function predicted(t){
  for(let i=0;i<history.length;i++){
    const h=history[i]
    const duration=Math.max(0,((history[i+1]?.at??t)-h.at)/1000-(ack===h.seq?since:0))
-   if(duration>0)move(g,copy,{...h,brace:h.seq!==ack&&h.brace,dash:h.seq!==ack&&h.dash},Math.min(.16,duration),true)
+   if(duration>0)move(g,copy,{...h,dash:h.seq!==ack&&h.dash},Math.min(.16,duration),true)
  }
  return {...g,p:g.p.map(q=>q===p?copy:q)}
 }
@@ -1986,7 +2143,7 @@ function draw(t){
  const dt=Math.max(0,Math.min(.1,(t-frameTime)/1000));frameTime=t
  if(g.winner!==null){
    // Let the last exit play on this client after the server stops sending frames.
-   if(rule==='last'&&g.fx.some(f=>f.victim!=null)){
+   if(g.fx.some(f=>f.victim!=null)){
      settle(g,dt);hud();render(court,{...g,shots:[]},me,-1)
    }else {hud();end()}
    return
@@ -1994,16 +2151,16 @@ function draw(t){
  if(online){
    refreshTarget()
    const m={t:'input',...input()},v=JSON.stringify(m)
-   if(t-prevSend>=80||(v!==lastPayload&&t-prevSend>=16)||m.dash||m.tap||m.brace){
+   if(t-prevSend>=80||(v!==lastPayload&&t-prevSend>=16)||m.dash||m.tap||braceTap){
      m.seq=++serial;send(m);prevSend=t;lastPayload=v
      if(!wait){history.push({...m,at:t});if(history.length>30)history.shift()}
    }
    if(t-pingTime>1500){pingTime=t;send({t:'ping',at:t})}
-   tap=jump=brace=false
+   tap=jump=braceTap=false
  }else if(wait>0)wait-=dt*1000
  else{
    balance+=dt
-   while(balance>=1/60){tick(g,[input()]);audio.sync(g,me);tap=jump=brace=false;balance-=1/60}
+   while(balance>=1/60&&g.winner===null){tick(g,[input()]);audio.sync(g,me);tap=jump=braceTap=false;balance-=1/60}
  }
  if(!online)refreshTarget()
  hud()
@@ -2025,7 +2182,8 @@ function connect(){
   }
   if(m.t==='players'&&room){
     room.members=m.members
-    if(playing)createHud()
+    if(ended)showResultActions()
+    else if(playing)createHud()
   }
   if(m.t==='lobby'||m.t==='start'){
     retries=reconnectUntil=0

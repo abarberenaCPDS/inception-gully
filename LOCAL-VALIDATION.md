@@ -1,11 +1,51 @@
 # Gully Storm validation
 
+## Local gameplay trial · v1.10.0-local.3
+
+The hosted presentation stays on v1.9.0. Test these changes in the rebuilt offline file or with `npm start`. Use a fresh server after changing browser sources.
+
+### Round flow
+
+A round lasts 90 seconds or until only one player or team remains in Last standing. Each ring-out still plays the exit animation and shifts the court. The other players can keep moving and attacking while the clock runs. In timed play, knocked-out heroes return after two seconds.
+
+The final card shows the winning heroes, score and session record. In Individual, the winner chooses **Return to room**. In 2v2, both connected winners confirm. The first selects **Ready** and the second selects **Return to room**. The host handles a draw or a winning side with no connected humans. If the host is absent, the first connected guest can cover. Votes apply only to the finished round. Back in the lobby, guests ready up and the host starts the next round.
+
+Practice offers **Rematch** and **Change lineup**. Escape still pauses practice.
+
+See the [2v2 result in landscape](docs/previews/round-2v2-v1.10.0-local.3.png) and [Individual result in portrait](docs/previews/round-solo-v1.10.0-local.3.png). Both captures use emulated touch viewports in local Chrome.
+
+### Durability
+
+Tune `rules.basePush` and `rules.strainScale` in `public/game.js`. The new values are 0.5 and 70, previously 1 and 48. All eight heroes have the same resistance. The first hit moves a fresh target half as far. Strain gains per attack are unchanged, so a player under sustained pressure still risks a ring-out.
+
+For each power, seat 0 held Attack against stationary seat 2 in 2v2. Count clean hits up to and including the ring-out. At spawn both players used their normal positions. For the other two trials the attacker stood at court coordinates (−212, 0) and the defender at (60, 0) or (450, 0).
+
+| Mean hits across eight powers | Previous | Current |
+| --- | ---: | ---: |
+| Spawn | 3.88 | 5.88 |
+| Near the divider | 5.50 | 7.50 |
+| At the rim, zero starting strain | 1.13 | 4.25 |
+
+An already strained hero can still go out in one hit. These averages describe a stationary target. Direction, position, shielding and dash timing change the result.
+
+In 128 repeatable bot matches, all games finished within the two-minute simulation limit. Median Last standing duration rose from 39.8 to 59.0 seconds in 2v2 and from 42.7 to 59.7 in Individual. Timed 2v2 draws rose from 6 to 13 of 32, while Individual draws fell from 13 to 11 of 32. Check the frequency of tied games with human players before a release.
+
+### Shield and dash
+
+- Hold **C** or **Shield**. Walk at 40% speed and release to attack or dash. Each blocked hit lets through 15%, 30%, 45% and then 65% of the usual strain and push. The shield changes from blue to yellow, orange and red as it cracks. Two seconds without a hit restore full strength. Repeated taps do not repair it.
+- Raise the shield within 0.2 seconds before impact to halve the remaining impact again, with at least one point of strain. Lower it for 0.35 seconds to rearm that bonus. The basic shield is always available.
+- Press **Shift** or **Dash**. A shot that reaches you in the first 0.2 seconds misses. For the next 0.2 seconds it deals 25% strain and push. The stronger defense wins if you raise the shield during a dash. The echo can still intercept a shot for 0.8 seconds. Metro bypasses the echo. Dash recharges in 2.5 seconds.
+
+For a two-person trial, run `npm start` and join with the separate local host and guest links. Select **2v2**, **90 seconds** and **Rotate partners** once before the guest readies up. Each side gets a bot. Try holding through several hits, releasing to counterattack, then dashing through a shot. Check both scoreboards before returning to the room.
+
+In a controlled 60 Hz trial, a stationary Patang at spawn faced continuous fire from Yorker at 0 seconds and Metro at 0.5 seconds. In Individual, Dhol joined at 1 second. Patang fell at 8.23 seconds unprotected and 17.08 seconds with Shield in 2v2. The corresponding Individual times were 6.63 and 12.50 seconds. These timings describe one fixed scenario. Moving, timing a block and choosing different heroes can all change the outcome.
+
 ## Current Windows and Mac checks
 
 Run `npm ci --ignore-scripts --no-audit --no-fund`, `npm run build` and `npm test` with Node 24 or newer. Install Chrome for the browser checks.
 
-- `npm run test:practice` opens the offline file with all networking blocked and checks the nametag, randomized heroes, audio settings and version in four viewports.
-- `npm run test:room -- --jitter --full` runs isolated host and guest contexts. One touch viewport gets synthetic 200 to 260 ms round trips. Compare final scores, reload during play, and check the two-player bot lineup. Omit `--full` for a short run.
+- `npm run test:practice` opens the offline file with all networking blocked and checks the nametag, randomized heroes, audio settings, held defense, dash and manual pause in four viewports. Add `-- --full` to finish Last standing in both formations and check the results and replay controls.
+- `npm run test:room -- --jitter --full` runs isolated host and guest contexts. One touch viewport gets synthetic 200 to 260 ms round trips. Check the clock across two ring-outs, reload during play, compare final scores, confirm both winning players and finish Individual Last standing with two players and two bots. Omit `--full` for a short run.
 - Use `npm run test:room -- --rtt-ms=328 --full` to add a fixed 164 ms in each direction for the portrait guest. This stresses a sustained slow path. It cannot reproduce remote display delay, frame pacing on a physical phone or a real distribution of round trips.
 - Run `npx playwright install webkit` once, then `npm run test:room -- --webkit-guests --full` for a Chrome host, one Chrome guest and two touch viewports running WebKit. Record physical Safari and Android Chrome tests separately.
 - `node scripts/check-network.js` exercises 80 loopback probes.

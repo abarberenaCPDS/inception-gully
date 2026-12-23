@@ -1,5 +1,6 @@
 import {chromium,webkit} from 'playwright'
 import {once} from 'node:events'
+import {mkdir} from 'node:fs/promises'
 import {randomBytes} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -45,7 +46,7 @@ async function join(link,name,width=1280,height=800){
             if(m.t==='frame'&&spawn){
               const p=m.g.p[seat]
               moved ||= Math.hypot(p.x-spawn.x,p.y-spawn.y)>1
-              braceConfirmed ||= p.braceCd>0
+              braceConfirmed ||= !!p.brace
             }
           }
           const now=performance.now()
@@ -105,15 +106,24 @@ try{
     await guest.waitForFunction(min=>parseInt(document.querySelector('#latency').textContent)>=min,(rtt||200)*.9)
     console.log('Delayed guest browser RTT',await guest.textContent('#latency'))
     await guest.keyboard.down('ArrowUp')
-    await guest.tap('#brace')
-    await guest.waitForFunction(()=>parseFloat(document.querySelector('#brace').style.getPropertyValue('--cd'))>0,null,{timeout:10000})
-      .catch(()=>{throw Error('Brace HUD timeout '+JSON.stringify({moved,braceSent,braceConfirmed}))})
+    const shield=guest.locator('#brace')
+    if(await shield.getAttribute('aria-pressed')!==null){
+      const rect=await shield.boundingBox()
+      await guest.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2)
+      await guest.mouse.down()
+      await guest.waitForSelector('#brace[aria-pressed=true]',{timeout:10000})
+      await guest.mouse.up()
+      await guest.waitForSelector('#brace[aria-pressed=false]',{timeout:10000})
+    }else{
+      // The hosted presentation release still has single-tap Brace.
+      await guest.tap('#brace')
+      await guest.waitForSelector('#brace.active',{timeout:10000})
+    }
     await guest.keyboard.up('ArrowUp')
     assert.ok(moved,'Guest movement missing from server snapshots')
-    assert.ok(braceSent&&braceConfirmed,'Missing Brace input or server acknowledgement')
-    console.log('Simulated delayed movement and server-confirmed Brace passed')
+    assert.ok(braceSent&&braceConfirmed,'Missing shield input or server acknowledgement')
+    console.log('Simulated delayed movement and server-confirmed defense passed')
   }
-  // A random opening hit can put this guest in recoil, which legitimately blocks Brace.
   await host.keyboard.press('x')
   const lists=await Promise.all(pages.map(p=>p.locator('.player').allTextContents()))
   for(const list of lists)assert.deepEqual(list,lists[0])
@@ -126,6 +136,21 @@ try{
   if(process.argv.includes('--full')){
     await guest.tap('#fire')
     await host.keyboard.down('x')
+    const roundResults=await host.locator('#winnerFaces').count()
+    if(roundResults){
+      // A ring-out must leave movement, attacks and the 90-second clock running.
+      for(let n=1;n<=2;n++){
+        await host.waitForFunction(n=>parseInt(document.querySelector('#scores').textContent)>=n,n,{timeout:35000})
+        const clock=await host.textContent('#timer')
+        await host.waitForFunction(old=>document.querySelector('#timer').textContent!==old,clock,{timeout:3000})
+        for(const p of pages){
+          assert.ok(await p.isVisible('#fire'))
+          assert.ok(!await p.isVisible('.message'))
+        }
+      }
+      await host.keyboard.up('x')
+      console.log('Clock and controls stayed active through two ring-outs')
+    }
     const final=await Promise.all(pages.map(async p=>{
       await p.waitForSelector('.message:not([hidden])',{timeout:135000})
       assert.match(await p.textContent('#summary'),/Session/)
@@ -134,8 +159,29 @@ try{
     await host.keyboard.up('x')
     for(const result of final)assert.deepEqual(result,final[0])
     console.log('Four-player final score matched',final[0])
-  }
-  await host.click(process.argv.includes('--full')?'#reset':'#leave')
+    if(roundResults){
+      const winners=[]
+      if(!live)await mkdir('test-results',{recursive:true})
+      for(const p of pages){
+        assert.equal(await p.textContent('#timer'),'0:00')
+        assert.equal(await p.locator('#winnerFaces .face').count(),2)
+        if(await p.isVisible('#reset'))winners.push(p)
+        assert.ok(!await p.isVisible('#fire'))
+        if(!live)await p.screenshot({path:'test-results/result-'+p.viewportSize().width+'-'+pages.indexOf(p)+'.png'})
+      }
+      assert.equal(winners.length,2)
+      await winners[0].click('#reset')
+      await winners[1].waitForSelector('#reset:text-is("Return to room")')
+      for(const p of pages){
+        assert.ok(await p.isVisible('#celebration'))
+        assert.deepEqual(await p.locator('.score').allTextContents(),final[0][2])
+      }
+      await winners[1].click('#reset')
+      await Promise.all(pages.map(p=>p.waitForSelector('.portrait')))
+      for(const p of pages.slice(1))assert.equal(await p.textContent('#goLabel'),'Ready up')
+      console.log('Both winners returned all four players to the lobby')
+    }else await host.click('#reset')
+  }else await host.click('#leave')
   await guest.waitForSelector('.portrait')
   await guest.close()
   await host.waitForFunction(()=>document.querySelector('#badge').textContent.includes('3 / 4'))
@@ -152,7 +198,19 @@ try{
   await host.click('#go')
   await rejoined.waitForSelector('#court',{state:'visible'})
   assert.equal((await rejoined.locator('.player').allTextContents()).filter(n=>n.startsWith('Bot ·')).length,2)
-  await host.click('#leave')
+  if(process.argv.includes('--full')&&!live){
+    const pair=[host,rejoined]
+    await Promise.all(pair.map(p=>p.keyboard.down('x')))
+    await Promise.all(pair.map(p=>p.waitForSelector('.celebrating .message',{timeout:150000})))
+    await Promise.all(pair.map(p=>p.keyboard.up('x')))
+    assert.equal(await host.textContent('#headline'),await rejoined.textContent('#headline'))
+    assert.equal(await host.textContent('#timer'),await rejoined.textContent('#timer'))
+    const canReturn=await Promise.all(pair.map(p=>p.isVisible('#reset')))
+    assert.equal(canReturn.filter(Boolean).length,1)
+    await pair[canReturn.indexOf(true)].click('#reset')
+    await rejoined.waitForSelector('.portrait')
+    console.log('Individual last standing finished and one player returned both to the lobby')
+  }else await host.click('#leave')
   await host.waitForSelector('.portrait')
   assert.deepEqual(errors,[])
   console.log(live?'Azure':'Loopback','QR, invitations, names, four-seat limit, match and rejoin passed')

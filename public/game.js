@@ -8,20 +8,39 @@ export const heroes = [
   ['Dhol','Bass drop','Launches a slow pulse that grows wider.','Drop a decoy in front of the pulse.','#ffa456','#ea4326','#703622'],
   ['Chamak','Double flash','Fires two sparks at the same opponent.','An echo stops one spark. A partner can block the other.','#d3fc54','#4eaa54','#c16a3c'],
   ['Mirchi','Slow burn','Starts slow, then suddenly accelerates.','Dash as the ember starts to accelerate.','#ff6883','#cf2a54','#8c3b25'],
-  ['Metro','Express','Sends a narrow bolt through decoys.','Brace for a lighter hit. The bolt passes through echoes.','#d7bbff','#7355ff','#b75a36']
+  ['Metro','Express','Sends a narrow bolt through decoys.','Hold your shield or dash at impact. The bolt passes through echoes.','#d7bbff','#7355ff','#b75a36']
 ].map(([name,move,power,counter,light,dark,skin],id)=>({name,move,power,counter,light,dark,skin,id}))
 export const colors=['#43bfff','#ff7255','#ffdc53','#ce97ff']
 export const sides=['Tide','Blaze']
-export const rules={seconds:90,dashCooldown:3.2,echo:.8,dash:108,speed:203,respawn:2,safe:1.05,
-  brace:.60,braceCooldown:2.2,braceFactor:.5,recoil:.26,hitShield:.82,strainScale:48}
+export const rules={seconds:90,speed:203,respawn:2,safe:1.05,recoil:.26,hitShield:.82,basePush:.5,strainScale:70,
+  braceScales:[.15,.30,.45,.65],braceReset:2,braceSpeed:.4,braceWarning:.32,
+  perfectWindow:.2,perfectFactor:.5,perfectReset:.35,
+  dashCooldown:2.5,echo:.8,dash:108,evadeWindow:.2,grazeWindow:.2,grazeFactor:.25}
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export const team=(mode,i)=>mode==='duo'?Math.floor(i/2):i
 export const paint=(mode,i)=>colors[mode==='duo'?Math.floor(i/2):[0,2,1,3][i]]
+function freshShield(){
+  return {brace:false,wear:0,recover:0,perfect:0,refocus:0}
+}
+// Use the same clock for the HUD and collision checks. Snap exact tick boundaries.
+export function dashPhase(p){
+  const elapsed=rules.dashCooldown-p.dash+1e-9
+  if(elapsed<rules.evadeWindow)return 'evade'
+  if(elapsed<rules.evadeWindow+rules.grazeWindow)return 'graze'
+  return ''
+}
 export function make(mode='duo',rule='time',ids=[0,2,4,1]){
-  const p=ids.map((id,i)=>({i,id,...spawn(i),hits:0,strain:0,brace:0,braceCd:0,push:null,
+  const p=ids.map((id,i)=>({i,id,...spawn(i),hits:0,strain:0,...freshShield(),push:null,
     team:team(mode,i),out:0,cd:0,dash:0,guard:0,flash:0,cast:0,aim:-1,run:0,score:0,face:i<2?1:-1}))
   return {mode,rule,p,court:courtState(),time:0,shots:[],echoes:[],fx:[],winner:null}
+}
+// All connected winners return together. The host (or the first connected
+// player) handles draws and wins by bots or disconnected players.
+export function resultSeats(g,humans){
+  if(g.winner===null)return []
+  const winners=humans.filter(i=>g.p[i].team===g.winner)
+  return winners.length?winners:humans.slice(0,1)
 }
 export function lock(g,p,pin=-1){
   const available=g.p.filter(q=>!q.out&&q.team!==p.team)
@@ -35,9 +54,9 @@ export function cycleTarget(g,p,pin=-1){
 }
 // Local timing hint only. A banked disc can hit only on its return leg.
 export function braceThreat(g,p,roundTrip=0){
-  if(p.out||p.push||p.guard||p.braceCd||g.winner!==null)return false
+  if(p.out||p.push||p.guard||p.brace||g.winner!==null)return false
   return g.shots.some(s=>s.target===p.i&&(s.id!==3||s.bank)&&
-    Math.max(0,-s.age)+Math.max(0,distance(p,s)-s.r-26)/s.spd<=rules.brace-.1+clamp(roundTrip,0,.28))
+    Math.max(0,-s.age)+Math.max(0,distance(p,s)-s.r-26)/s.spd<=rules.braceWarning+clamp(roundTrip,0,.28))
 }
 // Blend one snapshot interval for remote walkers. Never delay a dash, hit or respawn.
 export function smoothFrame(previous,current,me,elapsed){
@@ -68,7 +87,7 @@ export function bot(g,p) {
   const v=g.mode==='solo'?row(p.i)*(base+(room-base)*(.51+.34*wave)):room*.76*wave
   const {x,y}=world(half(p.i)*u,v)
   const threat=g.shots.find(s=>s.target===p.i&&s.age>0&&distance(p,s)<s.r+32+s.spd*.19)
-  const dash=threat&&threat.id!==7&&!p.dash&&Math.sin(t*2.4)>.2
+  const dash=threat&&!p.dash&&Math.sin(t*2.4)>.2
   return {x:(x-p.x)/40,y:(y-p.y)/32,fire:Math.cos(t*3.3)<.67&&g.time>.52+p.i*.34,
     dash,brace:threat&&!dash&&Math.cos(t*3)>.05,pin:Math.sin(t*1.5)>.7?(Math.floor(t/3)+p.i+1)%4:-1}
 }
@@ -113,9 +132,21 @@ function advance(s,q,dt){
   else {s.x=x;s.y=y}
 }
 function hit(g,q,s){
-  const power=attacks[s.id],blocked=q.brace>0
-  const scale=blocked?rules.braceFactor:1
-  const damage=Math.round(power.strain*scale)
+  const power=attacks[s.id],phase=dashPhase(q)
+  if(phase==='evade'){
+    g.fx.push({x:q.x,y:q.y,id:s.id,evaded:true,ttl:.52})
+    return
+  }
+  // Raising a shield just after a dash uses the better defense, never both.
+  const shield=rules.braceScales[q.wear]*(q.perfect?rules.perfectFactor:1)
+  const dash=phase==='graze'?rules.grazeFactor:1
+  const blocked=q.brace&&shield<=dash
+  const perfect=blocked&&q.perfect>0
+  const grazed=!blocked&&phase==='graze'
+  const scale=blocked?shield:dash
+  const damage=Math.max(1,Math.round(power.strain*scale))
+  if(blocked)q.wear=Math.min(q.wear+1,rules.braceScales.length-1)
+  if(q.wear)q.recover=rules.braceReset
   // Flick's spin carries the rival away from the release point.
   // Keep a little lateral drift from the return angle of the bank.
   let aim=s.a
@@ -123,11 +154,12 @@ function hit(g,q,s){
     const forward=Math.atan2(q.y-s.fromY,q.x-s.fromX)
     aim=forward+.40*Math.sin(s.a-forward)
   }
-  const force=scale*power.force*(1+(q.strain/rules.strainScale)**2)
+  // Give fresh heroes room to recover. Strain still makes later hits decisive.
+  const force=scale*power.force*(rules.basePush+(q.strain/rules.strainScale)**2)
   q.hits++;q.strain+=damage
-  q.flash=rules.recoil;q.guard=rules.hitShield;q.brace=0;q.cast=0
+  q.flash=rules.recoil;q.guard=rules.hitShield;q.perfect=0;q.cast=0
   q.push={x:Math.cos(aim)*force,y:Math.sin(aim)*force,t:0,o:s.o,blocked}
-  g.fx.push({x:q.x,y:q.y,c:paint(g.mode,s.o),id:s.id,damage,blocked,ttl:.52})
+  g.fx.push({x:q.x,y:q.y,c:paint(g.mode,s.o),id:s.id,damage,blocked,perfect,grazed,ttl:.52})
 }
 // Impulses are resolved together before shots. Walking never knocks a hero out.
 function recoil(g,p,dt){
@@ -161,10 +193,13 @@ export function tick(g,inputs,dt=1/60){
   for(const p of g.p){
     if(p.out){
       if(p.out>0&&(p.out-=dt)<=0)Object.assign(p,{hits:0,strain:0,...spawn(p.i,g.court),
-        guard:rules.safe,cd:0,dash:0,brace:0,braceCd:0,out:0,flash:0,run:0})
+        guard:rules.safe,cd:0,dash:0,...freshShield(),out:0,flash:0,run:0})
       continue
     }
-    for(const k of ['cd','dash','guard','flash','cast','brace','braceCd'])p[k]=Math.max(0,p[k]-dt)
+    for(const k of ['cd','dash','guard','flash','cast','perfect','refocus','recover']){
+      p[k]=p[k]>dt+1e-9?p[k]-dt:0
+    }
+    if(!p.recover)p.wear=0
     if(p.push){
       const attacker=p.push.o
       if(recoil(g,p,dt)){
@@ -175,9 +210,10 @@ export function tick(g,inputs,dt=1/60){
   }
   if(du||dv)shiftCourt(g,du,dv)
   for(const p of g.p){
-    if(p.out||p.push)continue
+    if(p.out)continue
     const u=inputs[p.i]??bot(g,p)
     const mag=move(g,p,u,dt)
+    if(p.push)continue
     p.run=mag>.1?p.run+dt*15:0
     const q=lock(g,p,u.pin)
     p.aim=q?q.i:-1
@@ -226,10 +262,14 @@ export function points(g,t){return g.p.reduce((n,p)=>n+(p.team===t?p.score:0),0)
 
 // The browser replays unconfirmed movement. Hits and cooldowns stay with the server.
 export function move(g,p,u,dt,preview=false){
-    if(p.out||p.push)return 0
-    if(u.brace&&!p.braceCd){
-      p.brace=rules.brace;p.braceCd=rules.braceCooldown
-    }
+    if(p.out)return 0
+    // No cooldown on holding or raising the shield. Only the timing bonus
+    // needs a short release, so tapping repeatedly can't refresh it.
+    if(u.brace&&!p.brace&&!p.refocus)p.perfect=rules.perfectWindow
+    p.brace=!!u.brace
+    if(p.brace)p.refocus=rules.perfectReset
+    else p.perfect=0
+    if(p.push)return 0
     const x=u.x||0,y=u.y||0,mag=Math.hypot(x,y)
     const factor=Math.min(1,mag)/(Math.hypot(x,y/depth)||1)
     const dx=x*factor,dy=y/depth*factor
@@ -238,7 +278,7 @@ export function move(g,p,u,dt,preview=false){
       p.dash=rules.dashCooldown
       if(!preview)g.echoes.push({x:p.x,y:p.y,o:p.i,team:p.team,ttl:rules.echo})
     }
-    const step=dt*rules.speed*(p.brace?.4:1)+(dash?rules.dash:0)
+    const step=dt*rules.speed*(p.brace?rules.braceSpeed:1)+(dash?rules.dash:0)
     p.x+=dx*step
     p.y+=dy*step+(dash&&mag<.05?(p.y>0?-rules.dash:rules.dash):0)
     constrain(g.mode,p,g.court)

@@ -1,6 +1,8 @@
-import {heroes,paint,clamp,rules,attacks,distance,braceThreat} from './game.js'
+import {heroes,paint,clamp,rules,attacks,distance,braceThreat,dashPhase} from './game.js'
 import {depth,radius,world,lanes,project,unproject,posts,half,row} from './arena.js'
 const ink='#131733',pale='#fff9df',iris='#271e49'
+export const shieldColors=['#77dfff','#ffdf6a','#ffa548','#ff6960']
+const cracks=['M-29 -40L-9 -17L-19 -9L-9 8','M39 -24L12 -8L19 5L2 12','M-16 43L-3 19L-13 11L-9 8M12 -8L-9 -17']
 let c
 function layer(w,h,s=1){
  const el=document.createElement('canvas')
@@ -375,7 +377,8 @@ function athlete(g,p,me){
   }
   c.restore()
  }
- const burst=Math.max(0,(p.dash-rules.dashCooldown+.23)/.23)
+ const phase=dashPhase(p)
+ const burst=Math.max(0,(p.dash-rules.dashCooldown+rules.evadeWindow)/rules.evadeWindow)
  const e=burst&&g.echoes.find(e=>e.o===p.i)
  if(e){
   const old=groundPoint(e)
@@ -391,12 +394,23 @@ function athlete(g,p,me){
  if(p.guard>0){
   circ(0,-48,58,p.flash?'#ff563743':'#ffffff33',p.flash?'#ff6439':pale,4)
  }
- body(p,g.time)
+ if(phase){
+  const rim=phase==='evade'?'#cbffff':'#ceb7ff'
+  c.save();c.translate(0,-44);c.rotate(p.face*-.48)
+  for(const k of [-1,1]){
+   c.scale(-1,-1)
+   fill('M-36 -38Q-78 8 -24 57Q-90 21 -36 -38Z',rim)
+  }
+  c.restore()
+ }
+ body(p,g.time,phase==='evade'?.57:1)
  if(p.brace){
   c.save();c.scale(p.face,1);c.translate(55,-41);c.scale(.77,.77)
   const shield='M0 -54L42 -34V-4Q42 33 0 53Q-42 33 -42 -4V-34Z'
-  fill(shield,'#2ee4cd88','#123344',10);fill(shield,null,'#9ffff1',5)
-  fill('M-24 -13L-2 7L25 -21L26 -4L0 25L-24 4Z','#e4fff7','#174258',3)
+  const tint=shieldColors[p.wear]
+  fill(shield,tint+'ce',ink,11);fill(shield,null,p.perfect?pale:tint,p.perfect?7:4)
+  if(!p.wear)fill('M-24 -13L-2 7L25 -21L26 -4L0 25L-24 4Z','#ebfeff','#174258',3)
+  for(let j=0;j<p.wear;j++)fill(cracks[j],null,ink,6)
   c.restore()
  }
  if(p.flash>0){
@@ -530,7 +544,7 @@ function power(s,g){
 function impact(g,f){
  const {x,y}=groundPoint(f),out=f.victim!=null,save=f.owner!=null
  const t=clamp(1-f.ttl/(out?1.15:save?.59:.52),0,1)
- const col=f.blocked||save?'#89ffe1':out?f.c:heroes[f.id].light
+ const col=f.evaded?'#cbffff':f.grazed?'#ceb7ff':f.blocked||save?'#89ffe1':out?f.c:heroes[f.id].light
  c.save();c.translate(x,y);c.globalAlpha=Math.min(1,2*(1-t))
  const r=18+Math.sqrt(t)*(out?95:59)
  circ(0,0,r,col+'30',col,4,r*.37)
@@ -541,13 +555,14 @@ function impact(g,f){
    circ(u,v-64*t*(1-t),4+j%4,col,pale,2)
   }else line(u*.7,v*.7-45,u,v-45,j%2?pale:col,5)
  }
- if(f.damage){
-  const label=(f.blocked?'BRACE  ':'')+'+'+f.damage+'%'
-  const size=f.blocked?88:44
+ if(f.damage||f.evaded){
+  const prefix=f.perfect?'PERFECT  ':f.blocked?'BLOCK  ':f.grazed?'GRAZE  ':''
+  const label=f.evaded?'DODGE':prefix+'+'+f.damage+'%'
+  const size=f.evaded?53:f.perfect?101:prefix?88:44
   // Leave the space above the head clear for the lock arrow.
   c.translate((x>0?-1:1)*(size+43),-103-49*t)
   box(-size,-26,size*2,36,ink,6)
-  txt(label,0,2,28,f.blocked?col:pale)
+  txt(label,0,2,28,prefix||f.evaded?col:pale)
  }
  c.restore()
  if(out){

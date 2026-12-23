@@ -5,7 +5,8 @@ const {version}=JSON.parse(await readFile('package.json'))
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
 try{
   await mkdir('test-results',{recursive:true})
-  for(const [width,height] of [[1280,800],[390,844],[844,390],[320,568]]){
+  const sizes=[[1280,800],[390,844],[844,390],[320,568]]
+  for(const [width,height] of sizes){
     const page=await browser.newPage({viewport:{width,height},offline:true,hasTouch:width<900})
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
@@ -46,12 +47,63 @@ try{
     assert.equal(await versionLabel.innerText(),'v'+version)
     await page.waitForFunction(()=>/^1:2[0-9]$/.test(document.querySelector('#timer').textContent))
     assert.equal(await page.locator('.player').first().textContent(),'Abe')
+    const touch=width<900?await page.context().newCDPSession(page):null
+    const shield=await page.locator('#brace').boundingBox()
+    const contact={x:shield.x+shield.width/2,y:shield.y+shield.height/2}
+    if(touch)await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[contact]})
+    else await page.keyboard.down('c')
+    await page.waitForSelector('#brace[aria-pressed=true]')
+    await page.keyboard.press('Shift')
+    await page.keyboard.press('x')
+    // Keep holding past the old 0.6 second expiration, including a touch cancellation.
+    await page.waitForFunction(()=>document.querySelector('#timer').textContent==='1:28')
+    assert.equal(await page.getAttribute('#brace','aria-pressed'),'true')
+    for(const id of ['#dash','#fire'])assert.equal(await page.locator(id).evaluate(el=>el.style.getPropertyValue('--cd')),'0%')
+    await page.screenshot({path:'test-results/shield-'+width+'.png'})
+    if(touch)await touch.send('Input.dispatchTouchEvent',{type:width===320?'touchCancel':'touchEnd',touchPoints:[]})
+    else await page.keyboard.up('c')
+    await page.waitForSelector('#brace[aria-pressed=false]')
+    if(touch)await page.tap('#dash')
+    else await page.keyboard.press('Shift')
+    await page.waitForFunction(()=>parseFloat(document.querySelector('#dash').style.getPropertyValue('--cd'))>0,null,{timeout:2500})
     await page.keyboard.press('x')
     await page.screenshot({path:'test-results/match-'+width+'.png'})
+    await page.keyboard.press('Escape')
+    assert.equal(await page.textContent('#headline'),'Paused')
+    await page.click('#replay')
+    assert.ok(await page.isHidden('.message'))
     await page.click('#leave')
     await page.waitForSelector('#setup')
     assert.deepEqual(errors,[])
     console.log(width,height,'practice passed')
     await page.close()
   }
+  if(process.argv.includes('--full'))await Promise.all(sizes.map(async ([width,height],i)=>{
+    const page=await browser.newPage({viewport:{width,height},offline:true,hasTouch:width<900})
+    const errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    await page.goto(new URL('../Gully Storm.html',import.meta.url).href)
+    await page.fill('#nickname','Player')
+    const mode=i%2?'solo':'duo'
+    await page.click('[data-mode='+mode+']')
+    await page.click('[data-rule=last]')
+    await page.click('#go')
+    await page.keyboard.down('x')
+    await page.waitForSelector('.celebrating .message',{timeout:150000})
+    await page.keyboard.up('x')
+    const title=await page.textContent('#headline')
+    assert.match(title,/wins|Draw/)
+    assert.equal(await page.locator('#winnerFaces .face').count(),title==='Draw'?0:mode==='duo'?2:1)
+    for(const button of ['#replay','#reset']){
+      const box=await page.locator(button).boundingBox()
+      assert.ok(box.x>=0&&box.x+box.width<=width&&box.y>=0&&box.y+box.height<=height)
+    }
+    await page.screenshot({path:'test-results/last-'+width+'.png',animations:'disabled'})
+    await page.click(i<2?'#replay':'#reset')
+    await page.waitForSelector(i<2?'#fire':'.portrait')
+    assert.ok(await page.isHidden('.message'))
+    assert.deepEqual(errors,[])
+    console.log(width,height,mode,'last standing passed',title)
+    await page.close()
+  }))
 }finally{await browser.close()}

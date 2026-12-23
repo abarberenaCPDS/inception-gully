@@ -1,7 +1,7 @@
 import {WebSocketServer} from 'ws'
 import {randomBytes} from 'node:crypto'
 import qrcode from 'qrcode-generator'
-import {make,tick,clamp,heroes} from '../public/game.js'
+import {make,tick,clamp,heroes,resultSeats} from '../public/game.js'
 import {nametag,fillHeroes} from '../public/lineup.js'
 
 export function attachRoom(server,{host='',invite='',origin='',sharing=true,authorize=null}={}){
@@ -39,14 +39,24 @@ function deal(){
  ids=fillHeroes(seats.map(w=>w?.id))
 }
 function startPlayer(w,i){
- send(w,{t:'start',i,mode,rule,members:roster(),g:match,wait:Math.max(0,start-performance.now())})
+ send(w,{t:'start',i,mode,rule,round,members:roster(),g:match,wait:Math.max(0,start-performance.now())})
 }
-let mode='duo',rule='time',match=null,start=0,last=0,debt=0,frame=0
+let mode='duo',rule='time',match=null,round=0,start=0,last=0,debt=0,frame=0
 function send(ws,o){
  if(ws.readyState!==1)return
  if(ws.bufferedAmount>512000){ws.terminate();return}
  if(ws.bufferedAmount>=64000&&o.t==='frame'&&o.g.winner===null)return
  ws.send(JSON.stringify(o))
+}
+function continueRound(i){
+ const required=resultSeats(match,match.p.map(p=>p.i).filter(n=>active(seats[n])))
+ if(i!=null){
+   if(!required.includes(i)||seats[i].ready)return
+   seats[i].ready=true
+ }
+ if(required.length&&required.every(n=>seats[n].ready)){
+   reset('Back in the room. Choose a hero and ready up.')
+ }else notifyPlayers()
 }
 function lobby(message=''){
  const members=roster()
@@ -106,7 +116,7 @@ sockets.on('connection',(ws,request)=>{
        ws.close(1008,'Match in progress. Wait for the next round.');return
      }
      clearTimeout(timeout)
-     Object.assign(ws,{id:old.id,name:old.name,resume:old.resume,stats:old.stats,u:{},ready:true,seq:0,since:0})
+     Object.assign(ws,{id:old.id,name:old.name,resume:old.resume,stats:old.stats,u:{},ready:false,seq:0,since:0})
      seats[j]=ws
      startPlayer(ws,j)
      notifyPlayers()
@@ -132,17 +142,21 @@ sockets.on('connection',(ws,request)=>{
     send(ws,{t:'qr',src:qr.createDataURL(6,24)})
     return
   }
-  if(m.t==='back'&&i===0){reset('Back in the room. Choose a hero and ready up.');return}
+  if(m.t==='back'&&i===0&&match?.winner===null){reset('Back in the room. Choose a hero and ready up.');return}
   if(match){
    if(m.t==='ping'){send(ws,{t:'pong',at:m.at});return}
+   if(match.winner!==null){
+     if(m.t==='continue'&&m.round===round)continueRound(i)
+     return
+   }
    if(m.t==='input'){
     if(!Number.isSafeInteger(m.seq)||m.seq<=ws.seq)return
     ws.seq=m.seq;ws.since=0
-    // A second input can arrive before the next tick. Keep a queued tap
-    // paired with the target the player saw when pressing Attack.
+    // Keep one-shot actions queued until the tick. The shield follows
+    // the newest held state, including a release between snapshots.
     const pin=Number.isInteger(m.pin)?m.pin:-1
     ws.u={x:axis(m.x),y:axis(m.y),fire:!!m.fire||!!ws.u.tap,dash:!!m.dash||!!ws.u.dash,
-     brace:!!m.brace||!!ws.u.brace,pin:ws.u.tap?ws.u.pin:pin,tap:!!m.tap||!!ws.u.tap}
+     brace:!!m.brace,pin:ws.u.tap?ws.u.pin:pin,tap:!!m.tap||!!ws.u.tap}
     ws.last=Date.now()
    }
    return
@@ -157,7 +171,8 @@ sockets.on('connection',(ws,request)=>{
   }
   if(i>0&&m.t==='ready')ws.ready=!ws.ready
   if(m.t==='start'&&i===0&&seats.filter(active).length>=2&&seats.every((w,n)=>!w||active(w)&&(n===0||w.ready))){
-   seats.forEach(w=>{if(w){w.u={};w.seq=0;w.since=0}})
+   seats.forEach(w=>{if(w){w.u={};w.seq=0;w.since=0;w.ready=false}})
+   round++
    match=make(mode,rule,ids)
    start=performance.now()+2500;last=start;debt=frame=0
    seats.forEach((w,i)=>{if(w)startPlayer(w,i)});return
@@ -170,7 +185,8 @@ sockets.on('connection',(ws,request)=>{
   if(i!==-1){
    if(match){
      ws.until=Date.now()+60000
-     notifyPlayers()
+     if(match.winner!==null)continueRound()
+     else notifyPlayers()
      return
    }
    seats[i]=null
@@ -186,7 +202,7 @@ const loop=setInterval(()=>{
   while(debt>=1/60&&match.winner===null){
    const input=seats.map(w=>!active(w)?undefined:Date.now()-w.last>700?{}:w.u)
    tick(match,input)
-   for(const w of seats)if(active(w)){w.u.dash=false;w.u.brace=false;w.u.tap=false;w.since=(w.since||0)+1/60}
+   for(const w of seats)if(active(w)){w.u.dash=false;w.u.tap=false;w.since=(w.since||0)+1/60}
    debt-=1/60
   }
  }

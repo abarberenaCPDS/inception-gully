@@ -46,6 +46,10 @@ Enter a required nametag of up to 16 characters. Each human needs a distinct nam
 
 ## :joystick: Controls
 
+The [local gameplay trial](LOCAL-VALIDATION.md#round-flow) gives every hero about two extra clean hits at spawn. Hold **C** or **Shield** for continuous protection. Repeated hits weaken it. **Shift** or **Dash** dodges for 0.2 seconds and reduces damage for another 0.2 seconds. Ring-outs keep the action moving. At the end of a round, the winner or winning team sends everyone back to the lobby when ready.
+
+### Hosted presentation · v1.9.0
+
 Find **YOU**. Move with WASD, the arrows or the left stick. The gold arrow, ring and portrait frame mark one opponent. You start with the nearest rival.
 
 - **Z** cycles through active rivals. On touch, use **Target** or tap a rival.
@@ -112,7 +116,7 @@ See [Windows and Mac validation](LOCAL-VALIDATION.md) for automated checks and [
 ## :gear: How it works
 
 - [arena.js](public/arena.js) maps world coordinates to the screen and back. It constrains movement to a disk and each player's remaining territory. Flick's carrom disc reflects off the curved rim.
-- [game.js](public/game.js) runs the same 60 Hz movement, bots, powers and scoring in offline practice and on the multiplayer server. Tune `attacks` for individual powers, `rules` for Brace, strain and recovery, and `groundStep` in arena.js for territory. [engine.js](room/engine.js) validates inputs and owns room and match state. Clients predict their own motion and blend remote walking and projectiles over one snapshot interval. The Brace warning accounts for up to 280 ms of measured round-trip delay. Hit resolution and cooldowns stay on the server.
+- [game.js](public/game.js) runs the same 60 Hz movement, bots, powers and scoring in offline practice and on the multiplayer server. Tune `attacks` for individual powers, `rules` for shield wear, dash, strain and knockback, and `groundStep` in arena.js for territory. [engine.js](room/engine.js) validates inputs and owns room and match state. Clients predict their own motion and blend remote walking and projectiles over one snapshot interval. The defense warning accounts for up to 280 ms of measured round-trip delay. Hit resolution and cooldowns stay on the server.
 - [client.js](public/client.js) connects input, the lineup, room controls and the scoreboard. [art.js](public/art.js) caches stonework and animated character frames and draws the arena, powers and hit effects.
 - [bundle.js](bundle.js) embeds the scripts, fonts and three WebP images in the offline HTML. The checked-in images are ready to use. To regenerate the art from the project root with an existing `@napi-rs/canvas` installation (tested with 0.1.100), run `node tools/art/valley.cjs` followed by `node tools/art/portraits.cjs`. Rebuild the HTML and restart the server after edits.
 

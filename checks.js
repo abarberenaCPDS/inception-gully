@@ -3,7 +3,7 @@ import test from 'node:test'
 import {soundEvents} from './public/audio.js'
 import {nametag,fillHeroes} from './public/lineup.js'
 import assert from 'node:assert/strict'
-import {smoothFrame,tick,make,heroes,rules,points,cycleTarget,lock,move,attacks,braceThreat} from './public/game.js'
+import {smoothFrame,tick,make,heroes,rules,points,cycleTarget,lock,move,attacks,braceThreat,dashPhase,resultSeats} from './public/game.js'
 
 const idle=()=>[{},{},{},{}]
 test('names must be visible and randomized seats preserve human choices',()=>{
@@ -29,7 +29,7 @@ test('remote frames blend walking and shots without delaying local movement, das
 })
 test('network Brace hint compensates for a measured round trip with a fixed upper bound',()=>{
  const g=make(),p=g.p[0]
- const s={target:0,id:0,r:14,x:p.x+105,y:p.y,spd:100,age:0}
+ const s={target:0,id:0,r:14,x:p.x+87,y:p.y,spd:100,age:0}
  g.shots.push(s)
  assert.equal(braceThreat(g,p),false)
  assert.equal(braceThreat(g,p,.21),true)
@@ -44,7 +44,9 @@ test('confirmed sound events distinguish local Brace, distant dash and the final
   assert.deepEqual(soundEvents(before,g,0),[['last'],['brace',false],['dash',true]])
   assert.deepEqual(soundEvents(g,g,0),[])
 })
-function steps(g,n,u=idle()){for(let i=0;i<n;i++)tick(g,u)}
+function steps(g,n,u=idle()){
+ for(let i=0;i<n;i++)tick(g,u)
+}
 function incoming(g,attacker=2,victim=0,id=0){
  const p=g.p[victim],dir=world(half(victim),0)
  g.shots.push({x:p.x-dir.x*10,y:p.y-dir.y*10,age:0,spd:1,o:attacker,target:victim,
@@ -102,53 +104,106 @@ test('position and accumulated strain decide ring-outs, not a hit count',()=>{
  assert.equal(g.court.u,0)
  assert.equal(points(g,1),0)
  const edge=make()
- Object.assign(edge.p[0],world(-limit,0))
+ Object.assign(edge.p[0],world(-limit,0),{strain:65})
  strike(edge);assert.equal(edge.p[0].out,0)
  steps(edge,18)
  assert.ok(edge.p[0].out>0)
  assert.equal(points(edge,1),1)
 })
-test('brace halves an impact, locks out attack and dash briefly, and requires recovery',()=>{
- const g=make(),p=g.p[0]
- Object.assign(p,world(-180,0))
- const u=idle();u[0]={brace:true,fire:true,dash:true}
- incoming(g);tick(g,u)
- assert.equal(g.shots.length,0);assert.equal(g.echoes.length,0)
- assert.equal(p.strain,7);assert.equal(p.brace,0)
- steps(g,55)
- assert.ok(Math.abs(lanes(p).u+206.5)<1e-6)
- assert.ok(p.braceCd>0)
- incoming(g);tick(g,[{brace:true},{},{},{}])
- assert.equal(p.strain,21)
- steps(g,90);assert.equal(p.braceCd,0)
- tick(g,u);assert.ok(p.brace>0)
- steps(g,38);assert.equal(p.brace,0)
- strike(g);assert.equal(p.strain,35)
+test('holding a shield slows walking and prevents firing and dashing until release',()=>{
+ const g=make(),p=g.p[0],start={...p},u=idle()
+ u[0]={brace:true,fire:true,dash:true,x:1}
+ steps(g,30,u)
+ assert.ok(Math.abs(p.x-start.x-203*.4*.5)<1e-7)
+ assert.equal(p.brace,true)
+ assert.equal(p.perfect,0)
+ assert.equal(g.shots.length,0)
+ assert.equal(g.echoes.length,0)
+ tick(g,[{fire:true,dash:true},{},{},{}])
+ assert.equal(p.brace,false)
+ assert.equal(g.shots.length,1)
+ assert.equal(g.echoes.length,1)
 })
-test('brace can save a fresh player on the edge but high strain still sends them out',()=>{
- for(const strain of [0,96]){
-  const g=make(),p=g.p[0]
-  Object.assign(p,world(-limit,0),{strain})
-  incoming(g,2,0,7);tick(g,[{brace:true},{},{},{}])
-  assert.equal(p.strain,strain+7)
-  steps(g,20)
-  assert.equal(!!p.out,strain>0)
+test('staggered hits wear down a held shield and two quiet seconds restore it',()=>{
+ for(const mode of ['duo','solo']){
+  const g=make(mode),p=g.p[0],u=idle()
+  Object.assign(p,world(-60,-60))
+  u[0]={brace:true}
+  steps(g,90,u)
+  for(const [i,scale] of [.15,.30,.45,.65,.65].entries()){
+   const before=p.strain
+   incoming(g,i%2?3:2)
+   tick(g,u)
+   assert.equal(p.strain-before,Math.round(14*scale))
+   assert.ok(Math.abs(Math.hypot(p.push.x,p.push.y)-53*scale*(.5+(before/70)**2))<1e-7)
+   assert.equal(p.brace,true)
+   assert.equal(p.wear,Math.min(i+1,3))
+   if(i<4)steps(g,59,u)
+  }
+  steps(g,119,u);assert.equal(p.wear,3)
+  tick(g,u);assert.equal(p.wear,0)
+  assert.equal(p.brace,true)
+  incoming(g);tick(g,u)
+  assert.equal(g.fx.at(-1).damage,2)
  }
 })
-test('the timing cue lets a stationary defender brace against all eight powers',()=>{
+test('releasing does not clear fatigue and rapid taps cannot repeat a perfect block',()=>{
+ const g=make(),p=g.p[0],u=idle()
+ u[0]={brace:true}
+ incoming(g);tick(g,u)
+ assert.equal(g.fx.at(-1).perfect,true)
+ assert.equal(p.strain,1)
+ tick(g,idle())
+ assert.equal(p.brace,false)
+ tick(g,u)
+ assert.equal(p.brace,true)
+ assert.equal(p.perfect,0)
+ assert.equal(p.wear,1)
+ steps(g,55)
+ incoming(g);tick(g,u)
+ assert.equal(g.fx.at(-1).perfect,true)
+ assert.equal(g.fx.at(-1).damage,2)
+ assert.equal(p.wear,2)
+ steps(g,60)
+ strike(g)
+ assert.equal(g.fx.at(-1).damage,14)
+ steps(g,60)
+ assert.equal(p.wear,2)
+})
+test('a fresh shield can still lose at the rim and respawns restore its strength',()=>{
+ for(const strain of [0,185]){
+  const g=make(),p=g.p[0]
+  Object.assign(p,world(-limit,0),{strain})
+  const u=[{brace:true},{},{},{}]
+  steps(g,20,u)
+  incoming(g,2,0,7);tick(g,u)
+  assert.equal(p.strain,strain+2)
+  steps(g,20)
+  assert.equal(!!p.out,strain>0)
+  if(p.out){
+   steps(g,125)
+   assert.equal(p.wear,0)
+   assert.equal(p.recover,0)
+   assert.equal(p.brace,false)
+   assert.equal(p.strain,0)
+  }
+ }
+})
+test('the shield cue allows a sustained block against all eight powers',()=>{
  for(const {id,name} of heroes){
   const g=make('duo','time',[id,0,1,2]),q=g.p[2]
   tick(g,[{fire:true,pin:2},{},{},{}])
   assert.equal(braceThreat(g,q),false)
+  const u=idle()
   for(let i=0;i<200&&!q.hits;i++){
-   const u=idle()
    assert.equal(braceThreat(g,g.p[3]),false)
    if(braceThreat(g,q))u[2]={brace:true}
    tick(g,u)
   }
   assert.ok(q.push?.blocked,name)
-  assert.equal(q.strain,Math.round(attacks[id].strain/2),name)
-  assert.ok(Math.abs(Math.hypot(q.push.x,q.push.y)-attacks[id].force/2)<1e-6,name)
+  const scale=g.fx.at(-1).perfect?.075:.15
+  assert.equal(q.strain,Math.round(attacks[id].strain*scale),name)
+  assert.equal(q.hits,1,name)
   assert.equal(braceThreat(g,q),false)
  }
 })
@@ -163,9 +218,68 @@ test('a ring-out cancels an unfinished wind-up but leaves released shots in play
   assert.equal(g.shots.length,0)
  }
 })
+test('each power needs about two more clean hits from spawn, with more room near the divider',()=>{
+ const oldSpawn=[4,4,3,5,3,4,4,4],oldInside=[6,6,5,5,5,6,5,6]
+ const totals=[0,0]
+ for(const {id,name} of heroes){
+  let fromSpawn
+  for(const inside of [false,true]){
+   const g=make('duo','time',[id,(id+1)%8,(id+2)%8,(id+3)%8])
+   if(inside){
+    Object.assign(g.p[0],world(-212,0))
+    Object.assign(g.p[2],world(60,0))
+   }
+   const inputs=[{fire:true,pin:2},{},{},{}]
+   for(let i=0;i<1800&&!g.p[2].out;i++)tick(g,inputs)
+   assert.equal(g.p[0].score,1,name)
+   const extra=g.p[2].hits-(inside?oldInside:oldSpawn)[id]
+   assert.ok(extra>=1&&extra<=3,name+' gained '+extra+' hits')
+   if(inside)assert.ok(g.p[2].hits>fromSpawn,name)
+   else fromSpawn=g.p[2].hits
+   totals[Number(inside)]+=extra
+  }
+ }
+ assert.deepEqual(totals,[16,16])
+})
+for(const mode of ['duo','solo'])for(const rule of ['time','last']){
+ test(mode+' '+rule+' keeps playing after a ring-out and stops only at the result',()=>{
+  const g=make(mode,rule)
+  Object.assign(g.p[0],world(-430,-110),{strain:90})
+  strike(g)
+  steps(g,30)
+  assert.equal(g.p[2].score,1)
+  assert.equal(g.winner,null)
+  assert.ok(g.fx.some(f=>f.victim===0&&f.scorer===2))
+  const at=g.time
+  tick(g,[{},{fire:true},{dash:true},{}])
+  assert.equal(g.time,at+1/60)
+  assert.ok(g.p[1].cd>0&&g.p[2].dash>0)
+  steps(g,150)
+  assert.equal(g.p[0].out,rule==='time'?0:-1)
+  if(rule==='time')g.time=rules.seconds-1/60
+  else g.p[1].out=g.p[3].out=-1
+  tick(g,idle())
+  assert.equal(g.winner,g.p[2].team)
+  assert.deepEqual(resultSeats(g,[0,1,2,3]),mode==='duo'?[2,3]:[2])
+  assert.deepEqual(resultSeats(g,[0,1]),[0])
+  assert.deepEqual(resultSeats(g,[1]),[1])
+  assert.deepEqual(resultSeats(g,[]),[])
+  const final=structuredClone(g)
+  steps(g,120,[{fire:true},{dash:true},{x:1},{brace:true}])
+  assert.deepEqual(g,final)
+ })
+}
+test('no one can advance live play and the host handles a draw',()=>{
+ const g=make()
+ assert.deepEqual(resultSeats(g,[0,1]),[])
+ g.time=rules.seconds
+ tick(g,idle())
+ assert.equal(g.winner,-1)
+ assert.deepEqual(resultSeats(g,[0,1]),[0])
+})
 test('a team earns a shared band, a counter scores it back and respawns respect the line',()=>{
  const g=make()
- Object.assign(g.p[0],world(-limit,0))
+ Object.assign(g.p[0],world(-limit,0),{strain:65})
  Object.assign(g.p[1],world(-margin,60))
  strike(g);steps(g,21)
  assert.ok(g.court.u<0&&g.court.u>-groundStep)
@@ -177,11 +291,11 @@ test('a team earns a shared band, a counter scores it back and respawns respect 
  assert.equal(p.out,0);assert.equal(p.strain,0)
  assert.equal(p.x,spawn(0,g.court).x)
  strike(g);assert.equal(p.hits,0)
- Object.assign(g.p[2],world(limit,0))
+ Object.assign(g.p[2],world(limit,0),{strain:65})
  strike(g,1,2);steps(g,62)
  assert.equal(g.court.u,0)
  assert.equal(points(g,0),1);assert.equal(points(g,1),1)
- Object.assign(g.p[1],world(-limit,0))
+ Object.assign(g.p[1],world(-limit,0),{strain:65})
  strike(g,3,1);steps(g,rules.seconds*60)
  assert.equal(g.winner,1)
 })
@@ -196,13 +310,62 @@ test('solo transfers ground only along axes separating winner and victim',()=>{
   for(const p of g.p)checkPosition(g,p)
  }
 })
+test('dash evades for 12 ticks, then takes a quarter impact for 12, even against Metro',()=>{
+ for(const [frame,phase,scale] of [[0,'evade',0],[11,'evade',0],[12,'graze',.25],[23,'graze',.25],[24,'',1]]){
+  const g=make(),p=g.p[0],u=idle()
+  u[0]={dash:true,x:-1}
+  if(frame){
+   tick(g,u)
+   steps(g,frame-1)
+  }
+  incoming(g,2,0,7)
+  if(!frame)g.shots[0].x-=rules.dash
+  tick(g,frame?idle():u)
+  assert.equal(dashPhase(p),phase)
+  assert.equal(g.shots.length,0)
+  assert.equal(p.strain,Math.round(13*scale))
+  assert.equal(p.hits,scale?1:0)
+  assert.equal(g.echoes.length,1)
+  if(!scale){
+   assert.equal(p.push,null)
+   assert.equal(p.guard,0)
+   assert.ok(g.fx.at(-1).evaded)
+   steps(g,30)
+   assert.equal(p.hits,0)
+  }else assert.ok(Math.abs(Math.hypot(p.push.x,p.push.y)-51*.5*scale)<1e-7)
+ }
+})
+test('raising a shield during a dash uses just the stronger defense',()=>{
+ for(const wear of [0,3]){
+  const g=make(),p=g.p[0]
+  Object.assign(p,{wear,recover:1})
+  tick(g,[{dash:true},{},{},{}])
+  steps(g,12)
+  incoming(g,2,0,7)
+  tick(g,[{brace:true},{},{},{}])
+  assert.equal(p.strain,wear?3:1)
+  assert.equal(g.fx.at(-1).grazed,!!wear)
+  assert.equal(g.fx.at(-1).perfect,!wear)
+ }
+})
+test('dash recharges at 2.5 seconds and its echo lasts only 0.8 seconds',()=>{
+ const g=make(),u=[{dash:true},{},{},{}]
+ tick(g,u)
+ steps(g,49)
+ assert.equal(g.echoes.length,0)
+ steps(g,99)
+ tick(g,u)
+ assert.equal(g.echoes.length,0)
+ tick(g,u)
+ assert.equal(g.echoes.length,1)
+})
 test('one echo blocks one shot aimed at a teammate, except Metro',()=>{
  for(const id of [0,7]){
   const g=make()
   const [p,q]=g.p
   q.x=p.x;q.y=p.y
   const u=idle();u[0]={x:-1,dash:true};tick(g,u)
-  assert.ok(g.p[0].dash>3)
+  assert.equal(g.p[0].dash,2.5)
   g.shots.push({x:q.x,y:q.y,age:0,spd:1,o:2,target:1,team:1,r:13,a:0,id})
   tick(g,idle())
   assert.equal(q.hits,id===7?1:0)
@@ -342,7 +505,7 @@ test('Flick banks off the circular rim once and hits across the diagonal',()=>{
 })
 test('Flick can drive a rival at the edge off the court after the rebound',()=>{
  const g=make('duo','last',[3,2,0,1]),q=g.p[2]
- Object.assign(q,world(limit,0))
+ Object.assign(q,world(limit,0),{strain:90})
  tick(g,[{fire:true,pin:2},{},{},{}])
  steps(g,165)
  assert.equal(q.out,-1)
