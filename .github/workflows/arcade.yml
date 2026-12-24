@@ -27,6 +27,7 @@ jobs:
         run: |
           npm run test:practice
           npm run test:room -- --jitter
+          npm run test:management
           node scripts/check-network.js
       - uses: hashicorp/setup-terraform@v3
         with:

@@ -360,3 +360,73 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none;user-sel
  .practice h1{font-size:32px}
 }
 @media(max-width:370px){.edit{display:none}.practice .seg button{font-size:11px}.practice .wrap{width:94%}}
+
+/* Host tools stay separate from the invitation and the active controls. */
+#roomManager{width:min(94vw,520px);overscroll-behavior:contain;touch-action:pan-y;overflow-y:auto}
+#roomManager [data-close]{width:44px;height:44px}
+#occupancy{margin:5px 0 16px;color:var(--gold);font:700 14px Barlow;text-transform:uppercase;letter-spacing:1px}
+#guestList{display:grid;gap:6px}
+.guestRow{display:flex;align-items:center;gap:11px;padding-right:9px;background:linear-gradient(100deg,color-mix(in srgb,var(--side) 16%,#18181d),#121219);border-left:3px solid var(--side)}
+.guestRow .face{width:60px;height:64px}
+.guestRow .face:before{width:135%;transform:translate(-50%,-38%)}
+.guestLabel{display:grid;min-width:0;line-height:1.2;overflow-wrap:anywhere}
+.guestLabel strong{font-size:18px}
+.guestLabel span{color:var(--side);font-size:14px}
+#roomManager button:not([data-close]){min-height:44px;font-size:15px;font-weight:700;padding:6px 12px}
+.removeGuest,#closeRoom{color:#ffb39a;border-color:#be785f77;background:#331e20}
+.guestTools,.passActions{display:flex;gap:6px}
+.guestTools{margin-left:auto;flex:none}
+.transferHost,#copyPass{color:var(--gold)}
+#privatePass{margin-top:12px;padding:12px;border:1px solid #957849;background:#171619;color:var(--gold)}
+#passHint{margin:5px 0 10px;color:var(--cream);font-size:15px}
+#manualPass{margin-top:10px;width:100%;font-size:16px;user-select:all}
+.passActions button{flex:auto}
+#roomHint,#roomStatus{font-size:15px;margin:14px 0;line-height:1.4}
+#roomStatus{color:#a8dbba}
+#roomStatus:empty{display:none}
+#accessTools{display:flex;flex-wrap:wrap;gap:8px}
+#accessTools button:not(#closeRoom){flex:1;color:var(--gold)}
+#closeRoom{width:100%}
+#managePlay{color:var(--gold)}
+#note a{color:var(--cream)}
+@media(max-width:480px){
+ #roomManager{padding:13px}
+ #roomTitle{font-size:29px}
+ #occupancy{margin-bottom:10px}
+ .guestRow{gap:7px;padding-right:6px}
+ .guestRow .face{width:45px;height:55px}
+ .guestLabel strong{font-size:15px}
+ .guestLabel span{font-size:12px}
+ #roomManager button:not([data-close]){font-size:14px;padding-inline:8px}
+ #match #managePlay,#match #leave{font-size:15px;padding:8px}
+ .bottom{gap:5px}
+ #lobby{gap:6px}
+ #lobby button{min-height:42px;flex:1 0 calc(50% - 4px)}
+}
+@media(max-width:390px){
+ .guestRow{min-height:52px;gap:5px}
+ .guestRow .face{width:37px;height:50px}
+ .guestLabel strong{font-size:14px}
+ .guestTools{gap:4px}
+ #roomManager .guestTools button:not([data-close]){padding-inline:6px;font-size:13px}
+}
+@media(max-width:360px){
+ .guestRow .face{display:none}
+ .guestLabel{padding-left:6px}
+}
+@media(max-width:350px){
+ #match .bottom:has(#managePlay:not([hidden])) .semver{display:none}
+}
+@media(max-height:540px) and (min-width:680px){
+ #roomManager{width:min(95vw,824px);padding:10px 14px}
+ #roomTitle{font-size:27px}
+ #occupancy{position:absolute;right:76px;top:18px}
+ #guestList{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
+ .guestRow{gap:6px;padding-right:6px}
+ .guestRow .face{width:44px;height:52px}
+ .guestLabel strong{font-size:15px}
+ .guestLabel span{font-size:12px}
+ #roomManager button:not([data-close]){font-size:14px;padding-inline:8px}
+ #roomHint,#roomStatus{font-size:14px;margin:8px 0}
+ #closeRoom{flex:1}
+}

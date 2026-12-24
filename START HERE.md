@@ -16,6 +16,8 @@ Keep [PLAYTEST.md](PLAYTEST.md) open during the call. It includes the QR steps, 
 
 For local rehearsal use `npm start` and open the printed host and guest links on the same computer. Stop with Ctrl+C. The optional `npm run share` development tunnel requires cloudflared and a running host computer.
 
+In the [room management preview](README.md#manage-a-room), select **Manage room** in the lobby or **Room** during a match. Use **Switch device** to keep your own host seat, **Make host** to promote a guest, or **Remove** to release a guest seat. The hosted v1.10.0 release still uses the original controls.
+
 ## Play
 
 | Action | Keyboard | Phone |

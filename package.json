@@ -1,6 +1,6 @@
 {
   "name": "gully-storm",
-  "version": "1.10.0",
+  "version": "1.11.0-local.1",
   "description": "Four-player monsoon arena and offline practice",
   "main": "server.js",
   "scripts": {
@@ -13,6 +13,7 @@
     "doctor": "node scripts/doctor.js",
     "sync:check": "node scripts/check-sync.js",
     "test:room": "node scripts/check-room.js",
+    "test:management": "node scripts/check-management.js",
     "test:practice": "node scripts/check-practice.js"
   },
   "keywords": [],

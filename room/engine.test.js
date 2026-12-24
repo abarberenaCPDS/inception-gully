@@ -14,11 +14,11 @@ async function testRoom(t){
   })
   await once(server,'listening')
   const origin='http://127.0.0.1:'+server.address().port
-  function join(name,key,resume){
+  function join(name,key,resume,move=false){
     const ws=new WebSocket(origin.replace('http','ws')+'/game',{origin})
     clients.push(ws)
     ws.post=m=>ws.send(JSON.stringify(m))
-    ws.on('open',()=>ws.post({t:'join',name,key,resume,asHost:key==='owner'}))
+    ws.on('open',()=>ws.post({t:'join',name,key,resume,asHost:key==='owner',move}))
     ws.next=check=>new Promise(resolve=>{
       function handler(data){
         const m=JSON.parse(data)
@@ -30,6 +30,171 @@ async function testRoom(t){
   }
   return join
 }
+
+async function openRoom(t,names){
+  const join=await testRoom(t)
+  const host=join('Host','owner')
+  let lobby=await host.next(m=>m.t==='lobby')
+  const key=lobby.invite.split('=')[1],guests=[]
+  for(const name of names){
+    const guest=join(name,key)
+    const [{resume},update]=await Promise.all([
+      guest.next(m=>m.t==='seat'),
+      host.next(m=>m.members?.some(w=>w.name===name)),
+      guest.next(m=>m.t==='lobby')
+    ])
+    guest.resume=resume
+    guests.push(guest)
+    lobby=update
+  }
+  return {join,host,key,guests,lobby,claim:link=>join('',link.split('#move=')[1],null,true)}
+}
+
+async function privateLink(host,member){
+  host.post({t:'manage',action:'move',member})
+  return (await host.next(m=>m.t==='handoff')).link
+}
+
+test('only the host can remove or lock and old confirmations cannot remove a replacement',{timeout:5000},async t=>{
+  const {join,host,key,guests:[first,second],lobby}=await openRoom(t,['One','Two'])
+  const member=lobby.members[1].member
+  for(const action of ['move','transfer','remove','lock','renew']){
+    second.post({t:'manage',action,member,locked:true})
+  }
+  second.post({t:'ready'})
+  const unchanged=await second.next(()=>true)
+  assert.equal(unchanged.t,'lobby')
+  assert.equal(unchanged.invite,'')
+  assert.equal(unchanged.locked,false)
+  assert.equal(unchanged.members[1].name,'One')
+  assert.ok(unchanged.members[2].ready)
+  host.post({t:'manage',action:'remove',member})
+  const [update,[code]]=await Promise.all([host.next(m=>m.t==='lobby'&&!m.members[1].member),once(first,'close')])
+  assert.equal(code,4003)
+  assert.notEqual(update.invite,lobby.invite)
+  assert.equal((await once(join('One',key,first.resume),'close'))[0],1008)
+  const newKey=update.invite.split('=')[1]
+  host.post({t:'manage',action:'lock',locked:true})
+  await host.next(m=>m.locked)
+  assert.equal((await once(join('Extra',newKey),'close'))[0],1008)
+  second.terminate()
+  await host.next(m=>m.members?.[2].bot)
+  const back=join('Two',key,second.resume)
+  const recovered=await back.next(m=>m.t==='lobby')
+  assert.equal(recovered.members[2].member,lobby.members[2].member)
+  assert.equal(recovered.locked,true)
+  host.post({t:'manage',action:'lock',locked:false})
+  await host.next(m=>m.locked===false)
+  const replacement=join('Three',newKey)
+  await replacement.next(m=>m.t==='lobby')
+  host.post({t:'manage',action:'remove',member})
+  assert.match((await host.next(m=>m.t==='managed')).message,/already left/)
+  host.post({t:'manage',action:'renew'})
+  const fresh=await host.next(m=>m.invite&&m.invite!==update.invite)
+  assert.equal(fresh.members[1].name,'Three')
+  assert.equal(fresh.members[2].name,'Two')
+})
+
+test('promoting a connected guest revokes the old host and resets readiness without closing the room',{timeout:5000},async t=>{
+  const {join,host,guests:[first,next],lobby,claim}=await openRoom(t,['One','Next'])
+  const stale=await privateLink(host,lobby.members[0].member)
+  first.post({t:'ready'})
+  await host.next(m=>m.members?.[1].ready)
+  host.post({t:'manage',action:'transfer',member:lobby.members[2].member})
+  const [{key},room,[code]]=await Promise.all([next.next(m=>m.t==='promoted'),next.next(m=>m.i===0),once(host,'close')])
+  assert.equal(code,4004)
+  assert.equal(room.members[0].name,'Next')
+  assert.equal(room.members[0].id,lobby.members[2].id)
+  assert.equal(new Set(room.members.map(w=>w.id)).size,4)
+  assert.equal(room.members[1].ready,false)
+  assert.ok(!room.members[2].member)
+  assert.equal(room.expires,lobby.expires)
+  assert.equal(room.invite,lobby.invite)
+  assert.equal((await once(claim(stale),'close'))[0],1008)
+  assert.equal((await once(join('Host','owner'),'close'))[0],1008)
+  next.terminate()
+  await first.next(m=>m.members?.[0].bot)
+  const restored=join('Next',key)
+  assert.equal((await restored.next(m=>m.t==='lobby')).i,0)
+  restored.post({t:'close'})
+  assert.equal((await once(first,'close'))[1].toString(),'Room closed')
+})
+
+test('private links expire and a disconnected guest loses recovery when removed',{timeout:5000},async t=>{
+  let now=Date.now()
+  t.mock.method(Date,'now',()=>now)
+  const {join,host,guests:[guest],lobby,claim,key}=await openRoom(t,['Guest'])
+  const link=await privateLink(host,lobby.members[0].member)
+  now+=120001
+  assert.equal((await once(claim(link),'close'))[0],1008)
+  guest.terminate()
+  await host.next(m=>m.members?.[1].bot)
+  const member=lobby.members[1].member
+  const recovery=await privateLink(host,member)
+  host.post({t:'manage',action:'remove',member})
+  await host.next(m=>m.t==='managed')
+  assert.equal((await once(claim(recovery),'close'))[0],1008)
+  assert.equal((await once(join('Guest',key,guest.resume),'close'))[0],1008)
+})
+
+test('a full locked match supports a one-use host move, guest recovery and a bot after removal',{timeout:9000},async t=>{
+  const {join,host,key,guests,lobby,claim}=await openRoom(t,['One','Two','Three'])
+  const [owner,one,two]=lobby.members.map(m=>m.member)
+  const cancelled=await privateLink(host,owner)
+  host.post({t:'manage',action:'cancel'})
+  await host.next(m=>m.t==='managed')
+  assert.equal((await once(claim(cancelled),'close'))[0],1008)
+  host.post({t:'manage',action:'lock',locked:true})
+  await host.next(m=>m.locked)
+  guests.forEach(w=>w.post({t:'ready'}))
+  await host.next(m=>m.members?.slice(1).every(w=>w.ready))
+  host.post({t:'start'})
+  const start=await host.next(m=>m.t==='start')
+  await host.next(m=>m.g?.time>0)
+  const replaced=await privateLink(host,owner)
+  const link=await privateLink(host,owner)
+  assert.equal((await once(claim(replaced),'close'))[0],1008)
+  const moved=claim(link)
+  const [state,[code]]=await Promise.all([moved.next(m=>m.t==='start'),once(host,'close')])
+  assert.equal(code,4004)
+  assert.equal(state.i,0)
+  assert.equal(state.locked,true)
+  assert.ok(state.g.time>0)
+  assert.equal(state.round,start.round)
+  assert.deepEqual(state.members,start.members)
+  assert.equal((await once(claim(link),'close'))[0],1008)
+  moved.post({t:'manage',action:'move',member:one})
+  assert.match((await moved.next(m=>m.t==='managed')).message,/no longer waiting/)
+  guests[0].terminate()
+  await moved.next(m=>m.members?.[1].bot)
+  const pass=await privateLink(moved,one)
+  const rejoined=claim(pass)
+  const [fresh,returned]=await Promise.all([rejoined.next(m=>m.t==='seat'),rejoined.next(m=>m.t==='start')])
+  assert.equal(returned.i,1)
+  assert.deepEqual(returned.members[1],state.members[1])
+  assert.equal((await once(claim(pass),'close'))[0],1008)
+  rejoined.terminate()
+  await moved.next(m=>m.members?.[1].bot)
+  assert.equal((await once(join('One',key,guests[0].resume),'close'))[0],1008)
+  const back=join('One',fresh.key,fresh.resume)
+  await back.next(m=>m.t==='start')
+  moved.post({t:'manage',action:'remove',member:two})
+  const [players,[removed]]=await Promise.all([back.next(m=>m.t==='players'&&!m.members[2].member),once(guests[1],'close')])
+  assert.equal(removed,4003)
+  assert.ok(players.members[2].bot)
+  assert.equal((await once(join('Two',key,guests[1].resume),'close'))[0],1008)
+  guests[2].terminate()
+  await moved.next(m=>m.members?.[3].bot)
+  const survivor=join('Three',key,guests[2].resume)
+  const same=await survivor.next(m=>m.t==='start')
+  assert.equal(same.round,start.round)
+  assert.equal(same.i,3)
+  moved.post({t:'back'})
+  const after=await moved.next(m=>m.t==='lobby')
+  assert.notEqual(after.invite,lobby.invite)
+  assert.equal(after.members[0].member,owner)
+  assert.ok(!after.members[2].member)
+})
 
 test('two humans can reclaim a bot-covered seat without resetting the score or granting strangers access',{timeout:15000},async t=>{
   const original=rules.seconds

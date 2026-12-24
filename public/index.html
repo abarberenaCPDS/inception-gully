@@ -13,7 +13,7 @@
   <label id="tag">Nametag <input id="nickname" required placeholder="Your name (required)" maxlength="16" autocomplete="nickname"></label>
   <div class="seg" role="group" aria-label="Formation"><button data-mode="duo">2v2</button><button data-mode="solo">Individual</button></div>
   <div class="seg" role="group" aria-label="Win condition"><button data-rule="time">90 seconds</button><button data-rule="last">Last standing</button></div>
-  <div id="lobby" hidden><button id="rotate">Rotate partners</button><button id="copy">Copy invite</button><button id="qr">QR code</button><button id="closeRoom">Close room</button></div>
+  <div id="lobby" hidden><button id="rotate">Rotate partners</button><button id="copy">Copy invite</button><button id="qr">QR code</button><button id="manage" aria-haspopup="dialog">Manage room</button></div>
  </section>
  <div id="invite" role="status" hidden></div><div id="note" role="status" hidden></div>
  <section id="cards" aria-label="Lineup"></section>
@@ -38,7 +38,7 @@
    <button class="key" id="fire" aria-label="Attack" aria-keyshortcuts="X"><svg viewBox="0 0 40 40"><path d="M19 1H35L23 16H33L6 39 16 23H6Z"/></svg>Attack<small>X</small></button>
   </div>
  </div>
- <div class="bottom"><button id="leave">Exit</button><small class="semver">v{{version}}</small><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
+ <div class="bottom"><button id="leave">Exit</button><button id="managePlay" aria-label="Manage room" aria-haspopup="dialog" hidden>Room</button><small class="semver">v{{version}}</small><span id="latency"></span><span class="keyboard">W A S D &nbsp; / &nbsp; Arrows to move</span></div>
  <div class="message" id="celebration" hidden>
   <section aria-labelledby="headline">
    <div id="winnerFaces"></div>
@@ -54,6 +54,23 @@
   </section>
  </div>
 </section>
+<dialog id="roomManager" aria-labelledby="roomTitle">
+ <div class="row"><h2 id="roomTitle">Manage room</h2><button data-close aria-label="Back to game">×</button></div>
+ <p id="occupancy"></p>
+ <div id="guestList"></div>
+ <section id="privatePass" hidden>
+  <strong id="passTitle"></strong> · <span id="passTime"></span>
+  <p id="passHint"></p>
+  <div class="passActions"><button id="copyPass">Copy private link</button><button id="cancelPass">Cancel link</button></div>
+  <input id="manualPass" aria-label="Private one-use link" hidden readonly>
+ </section>
+ <p id="roomHint"></p>
+ <p id="roomStatus" role="status"></p>
+ <div id="accessTools">
+  <button id="lockRoom">Lock room</button><button id="renewInvite">Replace invite</button>
+  <button id="closeRoom" hidden>Close room</button>
+ </div>
+</dialog>
 <dialog id="qrDialog" aria-labelledby="qrTitle">
  <div class="row"><h2 id="qrTitle">Join the game</h2><button data-close aria-label="Close QR code">×</button></div>
  <img id="code" alt="Team invitation QR code">

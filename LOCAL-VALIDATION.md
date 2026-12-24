@@ -1,5 +1,21 @@
 # Gully Storm validation
 
+## Room management preview
+
+Run `npm run test:management` with Node.js 24 and Chrome. The test starts an isolated server on loopback with a temporary owner credential. It uses synthetic player names. It never opens a hosted room.
+
+- Fill four seats, reject a duplicate name, lock admission and start a match. Transfer the playing host to an isolated browser. Check the same four names, the host controls and rejoining on reload.
+- Step away and return in the original tab. Then close the guest tab, have the host generate a private rejoin link and reclaim the same seat in another browser. Confirm a reload still works.
+- Remove a player during play. Confirm bot coverage, a surviving player's rejoin and rejection of the stale invite. Unlock the lobby, admit a replacement, make them host, reload and close the room.
+
+The WebSocket tests in `npm test` also check authorization, cancellation, expiry, reuse, stale confirmations and server-side preservation of the running round. Repeat `npm run test:room -- --jitter --full` for timed 2v2 and Individual last standing.
+
+These v1.11.0-local.1 captures use desktop Chrome and an emulated touch viewport. Physical device transfers and real cross-country connections still need a shared test server.
+
+![Host controls in a full lobby](docs/previews/room-desktop-v1.11.0-local.1.png)
+
+![Rejoin link for a disconnected player during a locked match](docs/previews/room-mobile-v1.11.0-local.1.png)
+
 ## Gameplay validation · v1.10.0
 
 The v1.10.0 release uses the gameplay tested in v1.10.0-local.3. Test locally in the rebuilt offline file or with `npm start`. Restart the server after changing browser sources.

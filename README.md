@@ -36,6 +36,25 @@ Open **Sound** on the lineup to adjust volume, test the shield sound or mute all
 | Offline practice | You and three bots | Open [Gully Storm.html](Gully%20Storm.html) from your local copy. No installation required. |
 | Private multiplayer | One host and one to three guests | The owner runs `npm run host` and shares the guest link or QR code. |
 
+## Manage a room
+
+The **v1.11.0-local.1** preview adds host controls. Use `npm start` for a local rehearsal in separate tabs or browser profiles on one computer. The hosted v1.10.0 release has the earlier controls. Check the version on the lineup screen.
+
+Select **Manage room** in the lobby or **Room** during play. Opening the panel leaves the clock running.
+
+| Goal | What to do |
+| --- | --- |
+| Keep hosting from another computer | Select **Switch device → Copy private link**. Open it privately on the other device within two minutes and select **Take my seat**. Leave the first tab connected until then. Your name, hero, team, score and host controls move together, even in a full or locked match. |
+| Give a guest control | In the lobby, select **Make host** beside a connected guest and confirm. You leave, the guest becomes host and everyone checks teams and readies up again. Use this if the other computer already joined as a guest. |
+| Remove a guest | Select **Remove** beside their name and confirm. During play a bot finishes the round. The old guest invite and QR expire. Share the replacement from the lobby with the people you want to invite. |
+| Control admission | **Lock room** blocks new arrivals. Returning players can still recover their seats. **Replace invite** invalidates the guest link and QR without disconnecting anyone. |
+| Rejoin | Use **Rejoin game** in the same tab within 60 seconds of disconnecting. Guests can also choose **Step away** during play. A bot covers the seat until you return. |
+| Recover a guest who lost their tab | While they show as disconnected, choose **Rejoin link → Copy private link** beside their name. Send it only to that player. They select **Take my seat** within the remaining 60-second window. |
+
+**Keep private links out of group chat.** Whoever opens one and claims the seat gets its privileges. Only one private link is valid at a time. It expires after use, cancellation or replacement. In the lobby, an open seat can be filled by another guest or assigned to a bot at the next start. The local loopback address works only on the computer running the server. Switching physical computers requires both to reach the same server running the preview.
+
+See the [desktop and mobile controls](LOCAL-VALIDATION.md#room-management-preview).
+
 ## :busts_in_silhouette: Choose your lineup
 
 Run **npm run host** with the owner’s GitHub CLI login. Open the private host link within ten minutes. Use **Copy team invite** or show the QR code to teammates. Anyone with that invitation can claim a seat. Close the room when finished. Rooms expire after 90 minutes and reset on deployment. Bots fill open seats. If you disconnect during play, return in the same tab within 60 seconds to reclaim your seat. Wins, losses, draws and knockouts last for your current session.
@@ -105,6 +124,7 @@ npm run build
 - `node scrimmage.js` runs 128 bot matches across both formations and win conditions.
 - `npm run test:practice` exercises the offline game at four viewport sizes in installed Chrome. Set `BROWSER_CHANNEL=chromium` for Playwright Chromium. Captures go to `test-results/`.
 - `npm run test:room -- --jitter` checks room access, simulated delay, touch input and reconnects. Append `--full` to compare the final scoreboard in all four browsers.
+- `npm run test:management` checks private seat moves, guest recovery, removal, promotion and closure in separate local Chrome sessions.
 - `npm run doctor` checks local tools and cloud sign-ins. Practice works without Azure or GitHub credentials.
 
 Stop either server with Ctrl+C. Rebuild the bundle after browser edits and restart the server to pick up changes.

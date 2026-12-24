@@ -215,6 +215,7 @@ try{
   assert.deepEqual(errors,[])
   console.log(live?'Azure':'Loopback','QR, invitations, names, four-seat limit, match and rejoin passed')
 }finally{
+  if(host&&await host.isVisible('#manage')&&!await host.isVisible('#roomManager'))await host.click('#manage')
   if(host&&await host.isVisible('#closeRoom')){
     host.once('dialog',d=>d.accept())
     await host.click('#closeRoom')

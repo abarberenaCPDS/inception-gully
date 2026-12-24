@@ -5,8 +5,10 @@ import {render,pickTarget,shieldColors} from './art.js'
 import {gameAudio} from './audio.js'
 const $=s=>document.querySelector(s)
 const court=$('#court'),picker=$('#picker'),guide=$('#guide')
-const roomKey=location.hash||window.history.state?.roomKey||''
-const online=!!document.querySelector('script[src="client.js"]')&&/^#(host|join)=/.test(roomKey)&&location.protocol!=='file:'
+const manager=$('#roomManager')
+let roomKey=location.hash||window.history.state?.roomKey||''
+const online=!!document.querySelector('script[src="client.js"]')&&/^#(host|join|move)=/.test(roomKey)&&location.protocol!=='file:'
+const movingSeat=()=>roomKey.startsWith('#move=')
 let mode='duo',rule='time',g,me=0,room,socket,playing=false,ended=false,wait=0,paused=false
 const shieldPointers=new Set()
 let keys=new Set(),touch={x:0,y:0},pin=-1,braceTap=false,jump=false,tap=false,tapPin=-1,fire=false,frameTime=0,balance=0
@@ -121,7 +123,7 @@ function cards(){
   b.disabled=online&&i!==0
   if(id!=null)b.append(face(id))
   else b.append(el('span','facePlaceholder'))
-  b.append(text,el('span','kind',online?(!i?'You':member?.bot?'Bot':!member?'':index===0?'Host':member.ready?'Ready':'Picking'):i?'Bot':'You'))
+  b.append(text,el('span','kind',online?(!i?(me===0?'Host · You':'You'):member?.bot?'Bot':!member?'':index===0?'Host':member.ready?'Ready':'Picking'):i?'Bot':'You'))
   if(!b.disabled)b.append(el('span','edit','›'))
   b.onclick=()=>selectHero(i,roles[i])
   teams.append(b)
@@ -159,15 +161,16 @@ function setup(){
  const host=me===0
  $('#lobby').hidden=!host
  $('#qr').hidden=room.local
- $('#qr').disabled=!room.invite
- $('#closeRoom').hidden=!room.expires
+ $('#qr').disabled=!room.invite||room.locked
+ if(manager.open)showGuests()
  $('#rotate').hidden=mode!=='duo';$('#rotate').disabled=room.members.filter(m=>!m.bot).length<2
  $('#invite').hidden=true;$('#copy').textContent=room.invite?(room.local?'Copy local test link':'Copy team invite'):'Waiting for tunnel…'
- $('#copy').disabled=!room.invite
- $('#badge').textContent=(room.local?'Local test':'Live room')+' · '+room.members.filter(m=>!m.bot).length+' / 4'
+ $('#copy').disabled=!room.invite||room.locked
+ $('#badge').textContent=(room.locked?'Locked':room.local?'Local test':'Live room')+' · '+room.members.filter(m=>!m.bot).length+' / 4'
  const ok=room.members.filter(m=>!m.bot).length>=2&&room.members.every((m,i)=>m.bot||i===0||m.ready)
  $('#go').disabled=host&&!ok
  $('#goLabel').textContent=host?(ok?'Start match':'Waiting for players'):room.members[me].ready?'Cancel ready':'Ready up'
+ if(host&&ok&&room.members.some(m=>m.bot&&m.member))tell('Starting now releases disconnected seats to bots.')
 }
 for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{
  const m=b.dataset.mode||mode,r=b.dataset.rule||rule
@@ -176,6 +179,115 @@ for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{
 }
 $('#rotate').onclick=()=>send({t:'options',mode,rule,rotate:true})
 $('#qr').onclick=()=>send({t:'qr'})
+let pass,passTimer
+function clearPass(){
+ clearInterval(passTimer)
+ pass=null
+ $('#privatePass').hidden=$('#manualPass').hidden=true
+ $('#manualPass').value=''
+ $('#copyPass').textContent='Copy private link'
+}
+function showPass(m){
+ const player=room.members.find(w=>w.member===m.member)
+ if(!player)return
+ clearPass()
+ pass=m
+ const host=player===room.members[0]
+ $('#privatePass').hidden=false
+ $('#passTitle').textContent=host?'Move your host seat':'Rejoin as '+player.name
+ $('#passHint').textContent=host
+   ?'Open privately on your other device and select Take my seat. You stay here until then.'+(room.local?' Local test links work on this computer only.':'')
+   :'Send only to '+player.name+'. They can select Take my seat to resume. Never post this link to the group.'
+ const until=Date.now()+m.seconds*1000
+ function countdown(){
+   const left=Math.ceil((until-Date.now())/1000)
+   if(left<=0){clearPass();$('#roomStatus').textContent='Private link expired.';return}
+   $('#passTime').textContent=left+'s left'
+ }
+ countdown()
+ passTimer=setInterval(countdown,1000)
+ $('#copyPass').focus()
+}
+$('#copyPass').onclick=async()=>{
+ const current=pass
+ if(!current)return
+ try{
+   await navigator.clipboard.writeText(current.link)
+   if(current===pass)$('#copyPass').textContent='Link copied'
+ }catch{
+   if(current!==pass||!confirm('Clipboard unavailable. Stop sharing your screen before showing this private link. Show it now?'))return
+   const input=$('#manualPass')
+   input.value=current.link;input.hidden=false;input.select()
+ }
+}
+$('#cancelPass').onclick=()=>{
+ clearPass()
+ send({t:'manage',action:'cancel'})
+}
+function showGuests(){
+ const count=room.members.filter(m=>!m.bot).length
+ $('#occupancy').textContent=count+' / 4 players · '+(room.locked?'Locked':ended?'Round over':playing?'In play':count===4?'Full':'Open')
+ $('#guestList').replaceChildren(...room.members.map((m,i)=>{
+   const row=el('div','guestRow'),label=el('div','guestLabel')
+   row.style.setProperty('--side',paint(mode,i))
+   const vacant=!m.member
+   const state=!i?'Host':vacant?(playing?'Bot':'Available'):m.bot?'Disconnected':ended?'Finished':playing?'Playing':m.ready?'Ready':'Choosing'
+   label.append(el('strong','',vacant?(playing?'Bot':'Open seat'):m.name),el('span','',heroes[m.id].name+' · '+state))
+   row.append(face(m.id),label)
+   if(!vacant){
+    const tools=el('div','guestTools')
+    if(!i||m.bot){
+     const move=el('button','transferHost',i?'Rejoin link':'Switch device')
+     move.setAttribute('aria-label',i?'Rejoin link for '+m.name:'Switch device as host')
+     move.onclick=()=>{
+      if(pass&&!confirm('Replace the previous private link?'))return
+      $('#roomStatus').textContent=''
+      send({t:'manage',action:'move',member:m.member})
+     }
+     tools.append(move)
+    }else if(!playing){
+     const transfer=el('button','transferHost','Make host')
+     transfer.setAttribute('aria-label','Make '+m.name+' host')
+     transfer.onclick=()=>{
+      if(confirm('Transfer host to '+m.name+'? You will leave the room. They will control the match, invites, player removal and room closure.'))send({t:'manage',action:'transfer',member:m.member})
+     }
+     tools.append(transfer)
+    }
+    if(i){
+     const remove=el('button','removeGuest','Remove')
+     remove.setAttribute('aria-label','Remove '+m.name)
+     remove.onclick=()=>{
+      const effect=playing&&!ended?'A bot will finish the round.':'Their seat will open in the lobby.'
+      if(confirm('Remove '+m.name+'? '+effect+' The old guest link and QR code will expire for everyone.'))send({t:'manage',action:'remove',member:m.member})
+     }
+     tools.append(remove)
+    }
+    row.append(tools)
+   }
+   return row
+ }))
+ $('#roomHint').textContent=playing?(ended?'Removing a guest also expires the old invite.':'Play continues. A bot finishes the round for a removed guest.'):
+  room.locked?'Only returning players can join. Unlock to invite new guests.':'Switch device keeps your seat. Make host gives control to a guest and frees your seat.'
+ $('#accessTools').hidden=playing
+ $('#lockRoom').textContent=room.locked?'Unlock room':'Lock room'
+ $('#closeRoom').hidden=playing||!room.expires
+}
+$('#manage').onclick=$('#managePlay').onclick=()=>{
+ if(!room||me!==0)return
+ wipe()
+ $('#roomStatus').textContent=''
+ showGuests()
+ manager.showModal()
+ manager.scrollTop=0
+}
+manager.onclose=()=>{$('#manualPass').hidden=true;$('#manualPass').value=''}
+$('#lockRoom').onclick=()=>{
+ $('#roomStatus').textContent=''
+ send({t:'manage',action:'lock',locked:!room.locked})
+}
+$('#renewInvite').onclick=()=>{
+ if(confirm('Replace the guest link and QR code? Current players will stay connected.'))send({t:'manage',action:'renew'})
+}
 $('#closeRoom').onclick=()=>{if(confirm('Close this room for everyone?'))send({t:'close'})}
 $('#copy').onclick=async()=>{
  const n=$('#invite');n.hidden=false
@@ -186,6 +298,8 @@ function wipe(){
  keys.clear();shieldPointers.clear();fire=tap=jump=braceTap=false;touch={x:0,y:0};$('#thumb').style.transform=''
 }
 function view(on){
+ if(manager.open)manager.close()
+ $('#managePlay').hidden=!online||me!==0||!on
  $('#match').classList.remove('celebrating')
  $('#controls').inert=false
  $('#leave').hidden=false
@@ -200,7 +314,7 @@ function view(on){
  document.body.classList.toggle('playing',on)
  $('#setup').hidden=on;$('#match').hidden=!on
  $('.message').hidden=$('#out').hidden=true
- $('#leave').textContent=online?(me===0?'End match':'Leave room'):'‹ Lineup'
+ $('#leave').textContent=online?(me===0?'End match':'Step away'):'‹ Lineup'
  tell('');window.scrollTo(0,0)
  if(on){refreshTarget();createHud();audio.start(g,me,wait)}
 }
@@ -211,7 +325,7 @@ function begin(){
 function back(){
  if(online){
   if(me===0)send({t:'back'})
-  else{location.hash='';location.reload()}
+  else socket.close(1000,'Stepped away')
  }else{view(false);setup()}
 }
 $('#help').onclick=()=>guide.showModal()
@@ -225,7 +339,7 @@ $('#reset').onclick=()=>{
 }
 $('#replay').onclick=()=>{if(paused){paused=false;$('.message').hidden=true;frameTime=performance.now()}else begin()}
 $('#go').onclick=()=>{
- if(!requireName())return
+ if(!movingSeat()&&!requireName())return
  if(!online)begin()
  else if(!room)connect()
  else send({t:me===0?'start':'ready'})
@@ -246,6 +360,7 @@ function showResultActions(){
 }
 function end(){
  if(ended)return
+ if(manager.open)manager.close()
  audio.play(g.winner===-1?'draw':g.winner===g.p[me].team?'win':'loss')
  ended=true;wipe()
  $('#match').classList.add('celebrating')
@@ -282,7 +397,7 @@ function pressAttack(){
  if(!tap){tap=true;tapPin=pin}
 }
 window.addEventListener('keydown',e=>{
- if(!playing||ended||e.metaKey||e.ctrlKey||e.altKey)return
+ if(!playing||ended||manager.open||e.metaKey||e.ctrlKey||e.altKey)return
  if(e.code==='Escape'&&!e.repeat)pause()
  if(paused||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyZ','KeyX','KeyC'].includes(e.code))return
  e.preventDefault();keys.add(e.code)
@@ -435,29 +550,52 @@ function draw(t){
  render(court,online?smoothFrame(previousFrame,predicted(t),me,(t-receivedAt)/1000):g,me,pin)
 
 }
-let resume='',reconnectUntil=0,retries=0,retryTimer
-try{resume=sessionStorage.getItem('gully.seat')||''}catch{}
+// Keep private credentials in the current tab's history entry, scoped to this link.
+const savedSeat=online&&window.history.state?.roomKey===roomKey?window.history.state:null
+let resume=savedSeat?.resume||'',reconnectUntil=0,retries=0,retryTimer
+function rememberSeat(m){
+ const player=m.members[m.i]
+ nickname.value=player.name
+ $('#tag').hidden=false
+ window.history.replaceState({roomKey,resume,name:player.name},'',location.pathname+(location.hash===roomKey&&roomKey.startsWith('#join=')?roomKey:''))
+}
+function forgetSeat(){
+ roomKey=resume=''
+ window.history.replaceState(null,'',location.pathname)
+}
+function clearInvite(){
+ $('#qrDialog').close()
+ $('#code').removeAttribute('src')
+ $('#invite').textContent=''
+ $('#invite').hidden=true
+}
 function connect(){
  clearTimeout(retryTimer)
  $('#go').disabled=true;nickname.disabled=true;tell('Joining the room…')
  socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/game')
- socket.onopen=()=>send({t:'join',resume,key:roomKey.split('=')[1],asHost:roomKey.startsWith('#host='),name:myName()})
+ socket.onopen=()=>send({t:'join',resume,key:roomKey.split('=')[1],move:movingSeat(),asHost:roomKey.startsWith('#host='),name:myName()})
  socket.onmessage=e=>{
   const m=JSON.parse(e.data)
   if(m.t==='seat'){
     resume=m.resume
-    try{sessionStorage.setItem('gully.seat',resume)}catch{}
+    if(m.key)roomKey='#join='+m.key
   }
+  if(m.t==='promoted')roomKey='#host='+m.key
+  if(m.t==='handoff'&&room&&me===0)showPass(m)
+  if(pass&&m.members&&!m.members.some((w,i)=>w.member===pass.member&&(!i||w.bot)))clearPass()
   if(m.t==='players'&&room){
     room.members=m.members
+    if(manager.open)showGuests()
     if(ended)showResultActions()
     else if(playing)createHud()
   }
+  if(m.t==='managed'&&room&&me===0){
+    $('#roomStatus').textContent=m.message
+    if(!playing)tell(m.message)
+  }
   if(m.t==='lobby'||m.t==='start'){
     retries=reconnectUntil=0
-    if(location.hash.startsWith('#host=')){
-      window.history.replaceState({roomKey},'',location.pathname)
-    }
+    if(!room||room.i!==m.i||window.history.state?.roomKey!==roomKey)rememberSeat(m)
   }
   if(m.t==='qr'){
    $('#code').src=m.src
@@ -465,6 +603,7 @@ function connect(){
    $('#qrDialog').showModal()
   }
   if(m.t==='lobby'){
+    if(room&&(room.invite!==m.invite||m.locked))clearInvite()
     tell('')
     if(room)audio.lobby(room,m)
     if(playing)view(false)
@@ -487,24 +626,56 @@ function connect(){
   }
  }
  socket.onclose=e=>{
-  if(e.reason==='Room closed')window.history.replaceState(null,'',location.pathname)
-  if(playing&&!reconnectUntil)reconnectUntil=Date.now()+58000
-  room=null;view(false);nickname.disabled=false;$('#lobby').hidden=true;$('#qrDialog').close()
+  const removed=e.code===4003,transferred=e.code===4004,closed=e.reason==='Room closed'
+  const away=e.code===1000&&playing&&!closed
+  if(removed||transferred||closed)forgetSeat()
+  if(resume&&!reconnectUntil)reconnectUntil=Date.now()+58000
+  clearPass();clearInvite()
+  room=null;view(false);nickname.disabled=false;$('#lobby').hidden=true
   $('#go').disabled=false;$('#goLabel').textContent='Retry';setup()
+  $('#badge').textContent='Disconnected'
+  $('h1').textContent='Join the room'
   if(Date.now()<reconnectUntil&&[1006,1013].includes(e.code)){
-    tell('Disconnected. A bot is covering your seat. Reconnecting…')
+    $('#goLabel').textContent='Rejoin game'
+    tell('Connection lost. Trying to rejoin…')
     retryTimer=setTimeout(connect,Math.min(4000,800*2**retries++))
     return
   }
   reconnectUntil=0
-  tell((e.reason||'Room disconnected.')+' Reload to rejoin, or ')
+  if(removed||transferred||closed){
+    $('#badge').textContent=closed?'Room closed':'Seat released'
+    $('h1').textContent=closed?'Room closed':transferred?'Host transferred':'Removed by host'
+    $('#go').disabled=true;$('#goLabel').textContent=transferred?'Seat released':'Invite expired'
+    tell('Ask the host for a new invitation, or ')
+  }else if(away){
+    $('h1').textContent='Stepped away'
+    $('#goLabel').textContent='Rejoin game'
+    tell('Rejoin in this tab within 60 seconds. A bot covers you while the round continues. Or ')
+  }else tell((e.reason||'Room disconnected.')+' Retry here, or ')
   const a=document.createElement('a');a.href=location.pathname.startsWith('/room/')?'/gully-storm/':'/';a.textContent='start practice';$('#note').append(a)
  }
 }
+// Pasting a fresh link into a disconnected tab only changes the URL fragment.
+window.addEventListener('hashchange',()=>{
+ if(!room&&location.hash!==roomKey&&/^#(host|join|move)=/.test(location.hash))location.reload()
+})
 if(online){
  $('#badge').textContent='Private room'
- $('h1').textContent='Enter your nametag'
- $('#goLabel').textContent=roomKey.startsWith('#host=')?'Open room':'Join room'
+ if(movingSeat()){
+   window.history.replaceState({roomKey},'',location.pathname)
+   $('#tag').hidden=true
+   $('h1').textContent='Move to this device'
+   $('#goLabel').textContent='Take my seat'
+   tell('This one-use link moves your seat here. Any previous connection to this seat will close.')
+ }else if(resume){
+   nickname.value=savedSeat.name
+   $('h1').textContent='Welcome back'
+   $('#goLabel').textContent='Rejoin game'
+   tell('Rejoin within 60 seconds to recover your seat. If the round is in progress, a bot is covering you.')
+ }else{
+   $('h1').textContent='Enter your nametag'
+   $('#goLabel').textContent=roomKey.startsWith('#host=')?'Open room':'Join room'
+ }
 }
 setup()
 document.fonts.ready.then(()=>{if(!playing)setup()})
