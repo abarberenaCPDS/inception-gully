@@ -2,7 +2,7 @@
 
 **30 minutes · 2 to 4 people · Irvine and Chennai · West US 2**
 
-Use **v1.10.0** for the hosted playtest and offline practice. Confirm the version on the lineup screen.
+Use **v1.11.0** for the hosted playtest and offline practice. Confirm the version on the lineup screen.
 
 **Host shortcut** · `npm run host` → **Open room** → **QR code** or **Copy team invite** → guests **Ready up** → **Start match**.
 
@@ -33,6 +33,15 @@ On macOS, open Terminal in your repository folder and run `npm run host`. The ow
 5. Guests select **Ready up**. The host selects **Start match**. If the host sees **Waiting for players**, check that at least one guest has joined and all guests are ready. Changing settings or rotating partners resets readiness.
 
 **If someone lands in practice**, resend the complete guest invitation, including the `#join=` portion. If a managed device blocks access, follow company policy and use an approved device or ask IT. Record whether the page failed to load or joining failed.
+
+## Switch the host computer
+
+1. Open the hosted room on the first computer. Leave the second computer out of the lobby. You can run this check with just the host.
+2. In the lobby, select **Manage room → Switch device → Copy private link**. During a match, use **Room** to open the same panel. The clock keeps running.
+3. Send the one-use link privately to your other computer. Keep the original tab connected. Open the link in a new tab on the second computer and select **Take my seat** within two minutes. Never share the original host URL or the transfer link with the group.
+4. Check for **Host transferred** on the first computer. On the second, verify your nametag, hero, host controls and unchanged player count. During play, check that the score and timer continue. Reload and select **Rejoin game** within 60 seconds to test recovery.
+
+If the other computer already occupies a guest seat, **Make host** promotes that guest and releases the previous host seat. To preserve the original host's identity, use **Switch device** with a fresh tab instead.
 
 ## Controls
 
@@ -78,7 +87,7 @@ Repeated hits weaken the shield. Two seconds without a hit restore it. Raising i
 
 - [ ] During a match, note one guest's hero and score. Have that guest **reload the same tab**. Verify a bot takes over and everyone else keeps playing.
 - [ ] Rejoin within **60 seconds** using the same tab. Check the original nametag, seat, hero and continuing score, including any points the bot earned.
-- [ ] Keep playing through ring-outs. After the round, the winner selects **Return to room**. When both winning teammates are connected, the first selects **Ready** and the second selects **Return to room**. The host handles draws and bot victories. Save feedback, then select **Close room** and confirm. Session totals disappear. Rooms expire after 90 minutes and a deployment can interrupt play.
+- [ ] Keep playing through ring-outs. After the round, the winner selects **Return to room**. When both winning teammates are connected, the first selects **Ready** and the second selects **Return to room**. The host handles draws and bot victories. Save feedback, then select **Manage room → Close room** and confirm. Session totals disappear. Rooms expire after 90 minutes and a deployment can interrupt play.
 
 ## Feedback template
 

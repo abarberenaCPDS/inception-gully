@@ -12,11 +12,11 @@ Keep [PLAYTEST.md](PLAYTEST.md) open during the call. It includes the QR steps, 
 2. Run `npm run host`. Open the private host link within ten minutes. Keep this link to yourself, including during screen sharing.
 3. Enter a nametag and use **Copy team invite** or **QR code** to invite one to three guests. Anyone with the guest link can take an open seat. Guests only need a browser and a unique nametag.
 4. Choose 2v2 or individual and a win condition. Rotate partners to play together or against each other. Guests select **Ready up** after settings changes. Bots fill empty seats.
-5. If disconnected during the match, reconnect in the same tab within one minute. A bot plays in the meantime. Return to the room for a rematch or select **Close room** to end the session. Rooms expire after 90 minutes and reset on deployment.
+5. If disconnected during the match, select **Rejoin game** in the same tab within one minute. A bot plays in the meantime. Return to the lobby for a rematch or select **Manage room → Close room** to end the session. Rooms expire after 90 minutes and reset on deployment.
 
 For local rehearsal use `npm start` and open the printed host and guest links on the same computer. Stop with Ctrl+C. The optional `npm run share` development tunnel requires cloudflared and a running host computer.
 
-In the [room management preview](README.md#manage-a-room), select **Manage room** in the lobby or **Room** during a match. Use **Switch device** to keep your own host seat, **Make host** to promote a guest, or **Remove** to release a guest seat. The hosted v1.10.0 release still uses the original controls.
+To [manage a room](README.md#manage-a-room), select **Manage room** in the lobby or **Room** during a match. Use **Switch device** to keep your own host seat, **Make host** to promote a guest, or **Remove** to release a guest seat. See [Switch the host computer](PLAYTEST.md#switch-the-host-computer) for a two-device rehearsal.
 
 ## Play
 

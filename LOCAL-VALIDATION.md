@@ -1,6 +1,6 @@
 # Gully Storm validation
 
-## Room management preview
+## Room management
 
 Run `npm run test:management` with Node.js 24 and Chrome. The test starts an isolated server on loopback with a temporary owner credential. It uses synthetic player names. It never opens a hosted room.
 
@@ -10,7 +10,7 @@ Run `npm run test:management` with Node.js 24 and Chrome. The test starts an iso
 
 The WebSocket tests in `npm test` also check authorization, cancellation, expiry, reuse, stale confirmations and server-side preservation of the running round. Repeat `npm run test:room -- --jitter --full` for timed 2v2 and Individual last standing.
 
-These v1.11.0-local.1 captures use desktop Chrome and an emulated touch viewport. Physical device transfers and real cross-country connections still need a shared test server.
+These v1.11.0-local.1 captures use desktop Chrome and an emulated touch viewport. For the physical device check, use the [hosted transfer drill](PLAYTEST.md#switch-the-host-computer) on v1.11.0.
 
 ![Host controls in a full lobby](docs/previews/room-desktop-v1.11.0-local.1.png)
 

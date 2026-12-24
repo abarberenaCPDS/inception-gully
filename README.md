@@ -38,7 +38,7 @@ Open **Sound** on the lineup to adjust volume, test the shield sound or mute all
 
 ## Manage a room
 
-The **v1.11.0-local.1** preview adds host controls. Use `npm start` for a local rehearsal in separate tabs or browser profiles on one computer. The hosted v1.10.0 release has the earlier controls. Check the version on the lineup screen.
+Check for **v1.11.0** or later on the lineup screen. Use `npm run host` to test across computers on the hosted game. For a local rehearsal, use `npm start` in separate tabs or browser profiles on one computer.
 
 Select **Manage room** in the lobby or **Room** during play. Opening the panel leaves the clock running.
 
@@ -51,9 +51,9 @@ Select **Manage room** in the lobby or **Room** during play. Opening the panel l
 | Rejoin | Use **Rejoin game** in the same tab within 60 seconds of disconnecting. Guests can also choose **Step away** during play. A bot covers the seat until you return. |
 | Recover a guest who lost their tab | While they show as disconnected, choose **Rejoin link → Copy private link** beside their name. Send it only to that player. They select **Take my seat** within the remaining 60-second window. |
 
-**Keep private links out of group chat.** Whoever opens one and claims the seat gets its privileges. Only one private link is valid at a time. It expires after use, cancellation or replacement. In the lobby, an open seat can be filled by another guest or assigned to a bot at the next start. The local loopback address works only on the computer running the server. Switching physical computers requires both to reach the same server running the preview.
+**Keep private links out of group chat.** Whoever opens one and claims the seat gets its privileges. Only one private link is valid at a time. It expires after use, cancellation or replacement. In the lobby, an open seat can be filled by another guest or assigned to a bot at the next start. Local loopback links work only on the computer running the server.
 
-See the [desktop and mobile controls](LOCAL-VALIDATION.md#room-management-preview).
+See the [desktop and mobile controls](LOCAL-VALIDATION.md#room-management) and the [device transfer drill](PLAYTEST.md#switch-the-host-computer).
 
 ## :busts_in_silhouette: Choose your lineup
 
@@ -140,11 +140,11 @@ See [Windows and Mac validation](LOCAL-VALIDATION.md) for automated checks and [
 
 ## :rocket: Releases and deployment
 
-Use [Semantic Versioning](https://semver.org/) for the package and release tags. Use v1.10.0 for the team playtest. Keep [v2.0.0 on hold](docs/ROADMAP.md) until the real cross-country session.
+Use [Semantic Versioning](https://semver.org/) for the package and release tags. Use v1.11.0 for the room management playtest. Keep [v2.0.0 on hold](docs/ROADMAP.md) pending the cross-country checks.
 
 1. Run `npm version patch --no-git-tag-version` with `patch`, `minor` or `major` as appropriate. Commit both package files and the rebuilt game if it changed.
 2. Push to `main` and check [GitHub Actions](.github/workflows/arcade.yml). CI checks the bundle, tests, Terraform and Docker image.
-3. Publish a stable GitHub release tagged `vMAJOR.MINOR.PATCH` matching the package version, such as `v1.10.0`. The workflow publishes the tested image, updates Azure Container Apps and verifies the live revision.
+3. Publish a stable GitHub release tagged `vMAJOR.MINOR.PATCH` matching the package version, such as `v1.11.0`. The workflow publishes the tested image, updates Azure Container Apps and verifies the live revision.
 
 See [Deployment](docs/DEPLOYMENT.md) for Docker, Terraform state, Azure access and rollback.
 
